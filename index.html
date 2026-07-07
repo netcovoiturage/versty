@@ -53,7 +53,11 @@
 
   /* corridor */
   .corridor { position: relative; border: 3px solid var(--ink); background: var(--panel); border-radius: var(--r);
-    padding: 30px 10px 26px; margin-bottom: 14px; }
+    padding: 12px 10px 26px; margin-bottom: 14px; }
+  /* названия этапов — НАД треком, условные значки — под ним */
+  .znames { display: flex; margin-bottom: 12px; }
+  .znames div { text-align: center; font-size: 9.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .02em;
+    color: var(--ink2); padding: 0 2px; line-height: 1.15; white-space: nowrap; overflow: hidden; }
   .track { position: relative; height: 26px; display: flex; border: 2px solid var(--ink); border-radius: 2px; overflow: hidden; }
   .zone { position: relative; border-right: 1.5px solid rgba(42,32,23,.5); display: flex; align-items: center; justify-content: center; }
   .zone:last-child { border-right: none; }
@@ -166,6 +170,16 @@
     align-items: center; justify-content: center; z-index: 50; padding: 24px; text-align: center; }
   .overlay.show { display: flex; }
   .overlay .box { max-width: 440px; }
+  /* правила-справка */
+  .overlay .box.rules { max-width: 620px; width: 100%; text-align: left; background: var(--paper); color: var(--ink);
+    border: 3px solid var(--ink); border-radius: var(--r); padding: 14px 18px 18px; max-height: 86vh; max-height: 86dvh; overflow-y: auto; }
+  .rules h2 { color: var(--ink); font-size: 20px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .rules h2 button { font: inherit; font-size: 15px; cursor: pointer; background: none; border: 2px solid var(--ink); border-radius: var(--r); padding: 2px 10px; color: var(--ink); }
+  .rules h3 { font-family: var(--disp); font-size: 13.5px; text-transform: uppercase; letter-spacing: .06em; margin: 14px 0 4px; border-bottom: 1.5px solid var(--hair); padding-bottom: 2px; }
+  .rules p { margin: 4px 0; font-size: 13px; color: var(--ink); }
+  .rules p b { color: var(--redink); }
+  .btnhelp { font: inherit; font-family: var(--disp); font-weight: 800; font-size: 17px; cursor: pointer; width: 34px; height: 34px;
+    border: 2px solid var(--ink); border-radius: 50%; background: var(--ochre); color: var(--ink); box-shadow: 2px 2px 0 var(--ink); }
   .overlay h2 { font-family: var(--disp); text-transform: uppercase; letter-spacing: .08em; font-size: clamp(22px,5vw,32px); margin: 0 0 6px; }
   .overlay p { color: #d8ccae; margin: 0 0 20px; }
   .overlay .pass-dot { width: 60px; height: 60px; border-radius: 50%; border: 3px solid var(--paper); margin: 0 auto 16px; display: flex; align-items: center; justify-content: center; font-family: var(--disp); font-weight: 800; font-size: 28px; }
@@ -207,6 +221,7 @@
     .setup button { padding: 8px 14px; min-height: 40px; }
     .log ul { max-height: 110px; }
     .zlabels div { font-size: 8.5px; }
+    .znames div { font-size: 8px; }
     .corridor { padding: 28px 6px 24px; }
   }
 </style>
@@ -221,6 +236,7 @@
       <div class="sub">депеша: Петербург → Новоархангельск (Ситка)</div>
     </div>
     <div class="meta">
+      <button class="btnhelp" id="btnRules" title="Правила">?</button>
       <div class="clock">
         <div class="wheel"><i><b></b><b></b><b></b><b></b></i></div>
         <div class="season" id="season">—</div>
@@ -245,6 +261,7 @@
   <div class="corridor">
     <div class="cap start">Пб</div>
     <div class="cap finish">⚑ Ситка</div>
+    <div class="znames" id="znames"></div>
     <div class="track" id="track"></div>
     <div class="zlabels" id="zlabels"></div>
   </div>
@@ -281,6 +298,28 @@
     <h2 id="winTitle">—</h2>
     <p id="winSub"></p>
     <button class="big" id="winRestart">Ещё партию</button>
+  </div>
+</div>
+
+<div class="overlay" id="rulesOverlay">
+  <div class="box rules">
+    <h2>Как играть <button id="rulesClose">✕ закрыть</button></h2>
+    <p>Ты — фельдъегерь: первым довези депешу из <b>Петербурга в Ситку</b> (1066 вёрст по треку сверху).</p>
+    <h3>Ход</h3>
+    <p><b>Одно действие за ход:</b> сыграть транспорт (ехать) · идти пешком · напасть на соперника · снять свой блок · спрятать карту в рукав (заслон) · сбросить 1–7 карт. После хода рука добирается до 7.</p>
+    <h3>Движение</h3>
+    <p>На каждой транспортной карте — «паспорт»: этапы ①–⑤ и сезоны З·В·Л·О, где она ходит (закрашено = годна; рамка = твой этап / нынешний сезон). Чугунка — экспресс, но рельсы кончаются в Нижнем (🚂| на треке).</p>
+    <p><b>Пешком</b> — без карты, по любой суше: лето 27 · распутица 18 · зима 14 вёрст. Через заставу и по морю пешком нельзя.</p>
+    <h3>Напасти и лечение</h3>
+    <p>Бить можно соперника <b>на твоём этапе</b> (стоя ровно на границе этапов — в оба соседних). <b>⛔ блок</b> — соперник встал: под блоком он бредёт пешком внутри этапа, а у заставы и на море — стоит намертво. <b>↩ укол</b> — откат на −135 вёрст, но не глубже начала его этапа.</p>
+    <p><b>Любое средство</b> снимает любой твой блок. Козырь с руки снимает свой (парный) блок и даёт рывок вперёд.</p>
+    <h3>Туз в рукаве</h3>
+    <p>Действием прячешь 1 карту рубашкой вверх (макс. одна). Первая напасть по тебе её вскрывает: <b>козырь</b> — контрудар! напасть отбита, ты делаешь рывок, атакующий сам встаёт; <b>не козырь</b> — блеф раскрыт при всех, напасть проходит. Заслон <b>сгорает</b> (не вскрываясь) при переходе на следующий этап. Счёт «тузов/блефов» каждого виден всем — по нему и читают, блефует ли соперник.</p>
+    <h3>Заставы ⛩ и море</h3>
+    <p>Иркутск (568) и Охотский берег (893): с разгона не перескочить — ход обрывается на заставе; дальше — отдельным ходом с заставы транспортом, годным по ту сторону. В море уходишь только с берега.</p>
+    <h3>Сезоны</h3>
+    <p>Колесо тикает каждые 7 раундов. Зимой море закрыто: кого зима застала в море — отбросит к берегу (❄); ходит там только Зимний обоз. В распутицу корабль в море идёт вполсилы (⛈ шторм).</p>
+    <p style="margin-top:10px;color:var(--ink2)">Победил тот, кто первым добрался до Ситки. Наведи (или подержи палец) на карту — будет прибаутка.</p>
   </div>
 </div>
 
@@ -683,15 +722,20 @@ function render(){
   const selSeasonOk = selCard && selCard.cat==='transport' && selCard.sea && selCard.sea.includes(season());
   const track = el('track'); track.innerHTML='';
   const zl = el('zlabels'); zl.innerHTML='';
+  const zn = el('znames'); zn.innerHTML='';
   ZONES.forEach((z,i)=>{
     const seg=document.createElement('div');
     seg.className='zone' + (selZones && selZones[i] ? (selSeasonOk?' okzone':' okzone off') : '');
     if(selZones && selZones[i]) seg.title = selSeasonOk ? `«${selCard.n}» здесь ходит` : `«${selCard.n}» ходит здесь, но не в ${season()}`;
     seg.style.flex = z.v; seg.style.background = i%2 ? 'rgba(70,113,90,.12)' : 'rgba(194,145,47,.12)';
-    seg.innerHTML = `<span>${i+1}</span>`; track.appendChild(seg);
-    // подпись зоны + иконки транспортов, которые тут в принципе ходят (тусклый = не в этот сезон)
-    const lab=document.createElement('div'); lab.style.flex=z.v;
+    seg.innerHTML = `<span title="длина этапа ${z.v} вёрст">${z.v} в.</span>`; track.appendChild(seg);
+    // название этапа — НАД треком (номер = цифра паспорта карты)
+    const nmDiv=document.createElement('div'); nmDiv.style.flex=z.v;
     const nm = z.n.replace(/^Зона \d+\.?\s*/,'').replace(/:.*$/,'').slice(0,22);
+    nmDiv.textContent = `${i+1}·${nm}`; nmDiv.title = z.n;
+    zn.appendChild(nmDiv);
+    // условные значки — ПОД треком: транспорты, которые тут в принципе ходят (тусклый = не в этот сезон)
+    const lab=document.createElement('div'); lab.style.flex=z.v;
     const icons = DATA.cards.filter(c=>c.cat==='transport' && c.ter && c.ter.some(t=>z.ter.includes(t))).map(c=>{
       const sok = c.sea.includes(season()) && !(i===SEA && season()==='зима' && c.id!=='b-sannyy');
       const extra = c.id==='chugunka-poezd' ? ' (только до Нижнего)' : '';
@@ -702,7 +746,7 @@ function render(){
       ? (season()==='зима' ? `<span title="зимовка: кого зима застала в море — отбросит к Охотскому берегу; ходит только зимний обоз">❄</span>`
         : STORM_SEASONS.has(season()) ? `<span title="шторм распутицы: корабль в море идёт вполовину">⛈</span>` : '')
       : '';
-    lab.innerHTML = `${nm}<span class="ticons">${walk}${icons}${seaBadge}</span>`;
+    lab.innerHTML = `<span class="ticons">${walk}${icons}${seaBadge}</span>`;
     zl.appendChild(lab);
   });
   GATES.forEach(g=>{ // клейма-заставы: Иркутск и Охотский берег
@@ -903,6 +947,9 @@ function toast(big, small){
   const t=el('toast'); t.innerHTML = big + (small?`<small>${small}</small>`:''); t.classList.remove('show'); void t.offsetWidth; t.classList.add('show');
 }
 el('restart').onclick=()=>{ newGame(); };
+el('btnRules').onclick=()=>{ el('rulesOverlay').className='overlay show'; };
+el('rulesClose').onclick=()=>{ el('rulesOverlay').className='overlay'; };
+el('rulesOverlay').onclick=(e)=>{ if(e.target===el('rulesOverlay')) el('rulesOverlay').className='overlay'; };
 el('winRestart').onclick=()=>{ el('winOverlay').className='overlay'; newGame(); };
 
 // ─── панель настройки: число ботов и стиль каждого (для быстрого тестирования) ───
