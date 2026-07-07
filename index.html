@@ -1,0 +1,929 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Вёрсты — Дуэль</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Hotseat-прототип карточной дуэли «Вёрсты»: гонка-доставка депеши Петербург → Ситка для двух игроков.">
+
+<style>
+  :root {
+    --paper: #e7dcc1; --paper2: #dccdab; --panel: #efe7d2;
+    --ink: #2a2017; --ink2: #6d5c43; --hair: #b9a47e;
+    --red: #b23a26; --redink: #7e2417;
+    --indigo: #2c3e69; --indigoink: #1d2b4e;
+    --ochre: #c2912f; --green: #46715a;
+    --good: #46715a; --warn: #c2912f; --bad: #b23a26;
+    --disp: Georgia, "Times New Roman", "PT Serif", serif;
+    --ui: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    --r: 3px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--paper);
+    background-image:
+      radial-gradient(circle at 20% 30%, rgba(0,0,0,.025) 0 1px, transparent 1px),
+      radial-gradient(circle at 70% 60%, rgba(0,0,0,.02) 0 1px, transparent 1px);
+    background-size: 7px 7px, 11px 11px;
+    color: var(--ink); font-family: var(--ui); line-height: 1.45;
+    -webkit-text-size-adjust: 100%;
+  }
+  .wrap { max-width: 1000px; margin: 0 auto; padding: 14px 16px 40px; }
+
+  /* header картуш */
+  header { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: flex-end; justify-content: space-between;
+    border-bottom: 3px solid var(--ink); padding-bottom: 10px; margin-bottom: 14px; }
+  .brand h1 { font-family: var(--disp); font-weight: 800; font-size: clamp(26px, 5vw, 40px);
+    letter-spacing: .14em; text-transform: uppercase; margin: 0; line-height: .95; text-wrap: balance; }
+  .brand .sub { font-family: var(--disp); font-style: italic; color: var(--ink2); font-size: 13px; letter-spacing: .02em; }
+  .meta { display: flex; gap: 14px; align-items: center; }
+  .clock { text-align: center; }
+  .clock .season { font-family: var(--disp); font-weight: 700; text-transform: uppercase; letter-spacing: .08em; font-size: 14px; }
+  .clock .tick { font-size: 11px; color: var(--ink2); font-variant-numeric: tabular-nums; }
+  .wheel { width: 38px; height: 38px; border: 2px solid var(--ink); border-radius: 50%; position: relative; margin: 0 auto 3px;
+    background: var(--panel); }
+  .wheel i { position: absolute; inset: 0; }
+  .wheel i b { position: absolute; width: 7px; height: 7px; border-radius: 50%; background: var(--hair); }
+  .wheel i b.on { background: var(--red); box-shadow: 0 0 0 2px rgba(178,58,38,.25); }
+  .wheel i b:nth-child(1){ top:2px; left:50%; transform:translateX(-50%);} /* зима */
+  .wheel i b:nth-child(2){ top:50%; right:2px; transform:translateY(-50%);} /* весна */
+  .wheel i b:nth-child(3){ bottom:2px; left:50%; transform:translateX(-50%);} /* лето */
+  .wheel i b:nth-child(4){ top:50%; left:2px; transform:translateY(-50%);} /* осень */
+
+  /* corridor */
+  .corridor { position: relative; border: 3px solid var(--ink); background: var(--panel); border-radius: var(--r);
+    padding: 30px 10px 26px; margin-bottom: 14px; }
+  .track { position: relative; height: 26px; display: flex; border: 2px solid var(--ink); border-radius: 2px; overflow: hidden; }
+  .zone { position: relative; border-right: 1.5px solid rgba(42,32,23,.5); display: flex; align-items: center; justify-content: center; }
+  .zone:last-child { border-right: none; }
+  .zone span { font-size: 9px; color: rgba(42,32,23,.6); font-weight: 700; text-transform: uppercase; letter-spacing: .03em; white-space: nowrap; overflow: hidden; }
+  .cap { position: absolute; top: 50%; transform: translateY(-50%); font-family: var(--disp); font-weight: 800;
+    font-size: 11px; text-transform: uppercase; letter-spacing: .05em; }
+  .cap.start { left: -2px; } .cap.finish { right: -2px; color: var(--redink); }
+  .token { position: absolute; width: 26px; height: 26px; border-radius: 50%; border: 2.5px solid var(--ink);
+    display: flex; align-items: center; justify-content: center; font-weight: 800; font-family: var(--disp); color: #fff;
+    transition: left .5s cubic-bezier(.4,1.3,.5,1); transform: translateX(-50%); font-size: 13px; z-index: 3; }
+  @media (prefers-reduced-motion: reduce){ .token { transition: none; } }
+  .token.p0 { background: var(--red); top: 0; }
+  .token.p1 { background: var(--indigo); bottom: 0; }
+  .token.p2 { background: var(--green); top: -10px; }
+  .token.p3 { background: var(--ochre); bottom: -10px; }
+  .token .blk { position: absolute; top: -10px; font-size: 11px; }
+  .zlabels { display: flex; margin-top: 5px; }
+  .zlabels div { text-align: center; font-size: 9.5px; color: var(--ink2); padding: 0 2px; line-height: 1.15; }
+
+  /* players status */
+  .players { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; margin-bottom: 14px; }
+  .pcard { border: 2.5px solid var(--ink); border-radius: var(--r); background: var(--panel); padding: 9px 11px; position: relative; }
+  .pcard.p0 { border-color: var(--redink); } .pcard.p1 { border-color: var(--indigoink); }
+  .pcard.p2 { border-color: var(--green); } .pcard.p3 { border-color: #8a6a1d; }
+  .pcard.active { box-shadow: 4px 4px 0 var(--ink); }
+  .pcard .pname { font-family: var(--disp); font-weight: 800; text-transform: uppercase; letter-spacing: .06em; font-size: 14px; display: flex; align-items: center; gap: 7px; }
+  .dot { width: 13px; height: 13px; border-radius: 50%; border: 2px solid var(--ink); display: inline-block; }
+  .p0 .dot { background: var(--red); } .p1 .dot { background: var(--indigo); }
+  .p2 .dot { background: var(--green); } .p3 .dot { background: var(--ochre); }
+
+  /* панель настройки партии: против кого играем и стили ботов */
+  .setup { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; margin-bottom: 12px;
+    border: 2px solid var(--ink); border-radius: var(--r); background: var(--panel); padding: 7px 11px; font-size: 12.5px; }
+  .setup label { display: inline-flex; align-items: center; gap: 5px; }
+  .setup select { font: inherit; font-size: 12.5px; background: var(--paper); color: var(--ink);
+    border: 1.5px solid var(--ink); border-radius: var(--r); padding: 2px 4px; }
+  .setup button { font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; border: 2px solid var(--ink);
+    border-radius: var(--r); background: var(--ochre); padding: 3px 12px; box-shadow: 2px 2px 0 var(--ink); }
+  .pcard .row { display: flex; flex-wrap: wrap; gap: 5px 10px; margin-top: 6px; font-size: 12px; }
+  .stat { font-variant-numeric: tabular-nums; }
+  .stat b { font-family: var(--mono); }
+  .chip { display: inline-flex; align-items: center; gap: 4px; padding: 1px 7px; border-radius: 10px; font-size: 11px; font-weight: 700;
+    border: 1.5px solid var(--ink); text-transform: uppercase; letter-spacing: .03em; }
+  .chip.blk { background: var(--bad); color: #fff; border-color: var(--redink); }
+  .chip.reach { background: var(--green); color: #fff; }
+  .chip.safe { background: var(--ochre); color: var(--ink); }
+
+  /* turn panel */
+  .turn { border: 3px solid var(--ink); border-radius: var(--r); background: var(--panel); padding: 12px 13px; }
+  .turn h2 { margin: 0 0 2px; font-family: var(--disp); font-size: 18px; text-transform: uppercase; letter-spacing: .06em; display: flex; align-items: center; gap: 8px; }
+  .turn .hint { font-size: 12.5px; color: var(--ink2); margin-bottom: 10px; }
+  .hand { display: flex; flex-wrap: wrap; gap: 8px; }
+  .card { width: 124px; border: 2px solid var(--ink); border-radius: var(--r); background: var(--paper); padding: 7px 8px 8px; cursor: pointer;
+    position: relative; transition: transform .12s, box-shadow .12s; text-align: left; font: inherit; color: inherit; }
+  .card:hover { transform: translateY(-2px); }
+  .card:focus-visible { outline: 3px solid var(--ochre); outline-offset: 2px; }
+  .card.sel { box-shadow: 4px 4px 0 var(--ink); transform: translateY(-2px); }
+  .card.dmark { outline: 3px solid var(--bad); outline-offset: 1px; background: rgba(178,58,38,.10); }
+  .card.fresh::after { content: "новая"; position: absolute; top: -8px; right: 6px; background: var(--ochre); color: var(--ink);
+    font-size: 9px; font-weight: 800; padding: 1px 5px; border: 1.5px solid var(--ink); border-radius: 8px; text-transform: uppercase; }
+  .card .kind { font-size: 9.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; }
+  .card .nm { font-family: var(--disp); font-weight: 700; font-size: 13px; line-height: 1.1; margin: 3px 0; }
+  .card .det { font-size: 10.5px; color: var(--ink2); line-height: 1.25; }
+  .card .v { font-family: var(--mono); font-weight: 700; font-variant-numeric: tabular-nums; }
+  .k-transport { border-left: 6px solid var(--green); }
+  .k-napast { border-left: 6px solid var(--red); }
+  .k-sredstvo { border-left: 6px solid var(--indigo); }
+  .k-kozyr { border-left: 6px solid var(--ochre); }
+  .card.dis { opacity: .5; }
+
+  /* «паспорт карты»: этапы ①–⑤ и сезоны З·В·Л·О — где и когда карта годна */
+  .pips { display: inline-flex; gap: 2px; margin: 3px 6px 1px 0; vertical-align: middle; }
+  .pips b { width: 13px; height: 13px; border: 1px solid var(--hair); border-radius: 2px;
+    font: 700 8.5px/11.5px var(--mono); text-align: center; color: var(--hair); background: transparent; }
+  .pips.z b.on { background: var(--green); border-color: var(--ink); color: #fff; }
+  .pips.s b.on { background: var(--indigo); border-color: var(--ink); color: #fff; }
+  .pips b.cur { outline: 2px solid var(--ochre); outline-offset: 0; z-index: 1; }
+  .plegend { font-size: 10.5px; color: var(--ink2); margin: 6px 0 0; }
+  .plegend .pips { margin: 0 3px; transform: translateY(2px); }
+
+  /* иконки транспортов в подписях зон: карта-коридор сама говорит, что где ходит */
+  .zlabels .ticons { display: block; font-size: 12px; letter-spacing: 1px; margin-top: 1px; }
+  .zlabels .ticons span.dim { opacity: .28; filter: grayscale(1); }
+  /* подсветка зон под выбранную карту: ярко — поедет сейчас, бледно — зона та, сезон не тот */
+  .zone.okzone { box-shadow: inset 0 0 0 3px var(--green); }
+  .zone.okzone.off { box-shadow: inset 0 0 0 3px rgba(70,113,90,.35); }
+
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; padding-top: 11px; border-top: 1.5px dashed var(--hair); align-items: center; }
+  button.act { font: inherit; font-weight: 700; cursor: pointer; border: 2px solid var(--ink); border-radius: var(--r);
+    padding: 8px 14px; background: var(--ochre); color: var(--ink); text-transform: uppercase; letter-spacing: .03em; font-size: 13px;
+    box-shadow: 2px 2px 0 var(--ink); }
+  button.act:hover { transform: translate(-1px,-1px); box-shadow: 3px 3px 0 var(--ink); }
+  button.act:active { transform: translate(1px,1px); box-shadow: 1px 1px 0 var(--ink); }
+  button.act:focus-visible { outline: 3px solid var(--indigo); outline-offset: 2px; }
+  button.act.primary { background: var(--red); color: #fff; border-color: var(--redink); }
+  button.act.ghost { background: transparent; box-shadow: none; }
+  button.act:disabled { opacity: .4; cursor: not-allowed; box-shadow: none; transform: none; }
+  .why { font-size: 11.5px; color: var(--bad); align-self: center; }
+
+  .log { margin-top: 14px; border: 2px solid var(--ink); border-radius: var(--r); background: var(--panel); }
+  .log h3 { margin: 0; font-family: var(--disp); font-size: 12px; text-transform: uppercase; letter-spacing: .08em; padding: 7px 11px; border-bottom: 1.5px solid var(--hair); }
+  .log ul { list-style: none; margin: 0; padding: 7px 11px; max-height: 150px; overflow-y: auto; font-size: 12.5px; display: flex; flex-direction: column-reverse; }
+  .log li { padding: 2px 0; border-bottom: 1px dotted rgba(42,32,23,.15); }
+  .log li.cf { color: var(--redink); font-weight: 700; }
+  .log li.tick { color: var(--indigoink); font-style: italic; }
+  .log li.fin { color: var(--green); font-weight: 800; }
+
+  /* overlays */
+  .overlay { position: fixed; inset: 0; background: rgba(42,32,23,.93); color: var(--paper); display: none;
+    align-items: center; justify-content: center; z-index: 50; padding: 24px; text-align: center; }
+  .overlay.show { display: flex; }
+  .overlay .box { max-width: 440px; }
+  .overlay h2 { font-family: var(--disp); text-transform: uppercase; letter-spacing: .08em; font-size: clamp(22px,5vw,32px); margin: 0 0 6px; }
+  .overlay p { color: #d8ccae; margin: 0 0 20px; }
+  .overlay .pass-dot { width: 60px; height: 60px; border-radius: 50%; border: 3px solid var(--paper); margin: 0 auto 16px; display: flex; align-items: center; justify-content: center; font-family: var(--disp); font-weight: 800; font-size: 28px; }
+  .overlay.p0 .pass-dot { background: var(--red); } .overlay.p1 .pass-dot { background: var(--indigo); }
+  .overlay.p2 .pass-dot { background: var(--green); } .overlay.p3 .pass-dot { background: var(--ochre); }
+  button.big { font: inherit; font-family: var(--disp); font-weight: 800; text-transform: uppercase; letter-spacing: .06em;
+    cursor: pointer; border: 3px solid var(--paper); background: var(--ochre); color: var(--ink); padding: 13px 26px; border-radius: var(--r); font-size: 17px; }
+  button.big:focus-visible { outline: 3px solid var(--ochre); outline-offset: 3px; }
+
+  .toast { position: fixed; left: 50%; top: 22%; transform: translateX(-50%) scale(.7); z-index: 60; opacity: 0;
+    background: var(--red); color: #fff; border: 3px solid var(--redink); border-radius: var(--r); padding: 14px 26px;
+    font-family: var(--disp); font-weight: 800; text-transform: uppercase; letter-spacing: .06em; font-size: 22px; box-shadow: 5px 5px 0 rgba(0,0,0,.4);
+    pointer-events: none; text-align: center; }
+  .toast.show { animation: pop 1.7s ease forwards; }
+  @keyframes pop { 0%{opacity:0;transform:translateX(-50%) scale(.6);} 12%{opacity:1;transform:translateX(-50%) scale(1.05);} 80%{opacity:1;transform:translateX(-50%) scale(1);} 100%{opacity:0;transform:translateX(-50%) scale(1);} }
+  .toast small { display: block; font-family: var(--disp); font-style: italic; font-weight: 400; text-transform: none; letter-spacing: 0; font-size: 13px; margin-top: 4px; }
+  @media (prefers-reduced-motion: reduce){ .toast.show { animation: none; opacity: 1; transform: translateX(-50%) scale(1); } }
+
+  .foot { margin-top: 16px; font-size: 11px; color: var(--ink2); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+  .foot button { font: inherit; font-size: 11px; background: none; border: 1.5px solid var(--ink2); color: var(--ink2); border-radius: 10px; padding: 2px 10px; cursor: pointer; }
+
+  /* touch: без 300ms-задержки и без зума по даблтапу на игровых элементах */
+  button, select, .card { touch-action: manipulation; }
+  @media (hover: none){ .card:hover { transform: none; } }
+
+  @media (max-width: 560px){
+    .wrap { padding: 10px 8px 32px; }
+    header { gap: 6px 12px; padding-bottom: 8px; margin-bottom: 10px; }
+    .brand .sub { font-size: 11px; }
+    .players { grid-template-columns: 1fr; gap: 8px; }
+    .card { width: calc(50% - 4px); min-height: 44px; }
+    .hand { gap: 6px; }
+    /* кнопки действий — во всю ширину, пальцем не промахнёшься */
+    .actions { gap: 6px; }
+    button.act { flex: 1 1 40%; padding: 12px 8px; font-size: 13px; min-height: 46px; }
+    button.big { padding: 16px 28px; font-size: 18px; }
+    /* select < 16px заставляет iOS зумить страницу при фокусе */
+    .setup select { font-size: 16px; padding: 4px 6px; }
+    .setup button { padding: 8px 14px; min-height: 40px; }
+    .log ul { max-height: 110px; }
+    .zlabels div { font-size: 8.5px; }
+    .corridor { padding: 28px 6px 24px; }
+  }
+</style>
+</head>
+<body>
+
+
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <h1>Вёрсты · Дуэль</h1>
+      <div class="sub">депеша: Петербург → Новоархангельск (Ситка)</div>
+    </div>
+    <div class="meta">
+      <div class="clock">
+        <div class="wheel"><i><b></b><b></b><b></b><b></b></i></div>
+        <div class="season" id="season">—</div>
+        <div class="tick" id="tickinfo">раунд — · до тика —</div>
+      </div>
+    </div>
+  </header>
+
+  <div class="setup" id="setupbar">
+    <label>Соперники:
+      <select id="cfgBots">
+        <option value="1" selected>1 бот</option>
+        <option value="2">2 бота</option>
+        <option value="3">3 бота</option>
+        <option value="0">2-й человек (hotseat)</option>
+      </select>
+    </label>
+    <span id="botStyles"></span>
+    <button id="newgame2">↻ Новая партия</button>
+  </div>
+
+  <div class="corridor">
+    <div class="cap start">Пб</div>
+    <div class="cap finish">⚑ Ситка</div>
+    <div class="track" id="track"></div>
+    <div class="zlabels" id="zlabels"></div>
+  </div>
+
+  <div class="players" id="players"></div>
+
+  <div class="turn" id="turnpanel">
+    <h2 id="turntitle">—</h2>
+    <div class="hint" id="turnhint"></div>
+    <div class="hand" id="hand"></div>
+    <div class="plegend" id="plegend">Паспорт карты: <span class="pips z"><b class="on">1</b><b>2</b></span> — этапы коридора (закрашен = карта там ходит), <span class="pips s"><b class="on">З</b><b>В</b></span> — сезоны; <b style="outline:2px solid var(--ochre)">рамка</b> — твой этап и нынешний сезон. Наведи на карту — прибаутка.</div>
+    <div class="actions" id="actionbar"></div>
+  </div>
+
+  <div class="log"><h3>Раёк — что было</h3><ul id="log"></ul></div>
+
+  <div class="foot">
+    <span>Hotseat-прототип для плейтеста. Передавайте устройство по экрану «Готов». Руки скрыты.</span>
+    <button id="restart">↻ Новая партия</button>
+  </div>
+</div>
+
+<div class="overlay" id="passOverlay">
+  <div class="box">
+    <div class="pass-dot" id="passDot">?</div>
+    <h2 id="passTitle">Передай устройство</h2>
+    <p id="passSub">Чтобы не подглядывать в чужую руку.</p>
+    <button class="big" id="passReady">Я готов — мой ход</button>
+  </div>
+</div>
+
+<div class="overlay" id="winOverlay">
+  <div class="box">
+    <h2 id="winTitle">—</h2>
+    <p id="winSub"></p>
+    <button class="big" id="winRestart">Ещё партию</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const DATA = {"cards":[{"id":"b-guzhevoy","n":"Гужевой тракт","cat":"transport","cnt":14,"v":11,"ter":["мощёный тракт (шоссе)","лесисто-болотистая равнина","холмы (Валдайская возвышенность)","грунтовый тракт (Владимирка)","приречная пойма (стрелка Оки и Волги)","железнодорожный коридор (чугунка Пб–Москва–Нижний, рельсы вдоль шоссе)","тракт (равнинный почтовый, Сибирский тракт)","лесная глухомань (вятско-камские боры, гати)","степной тракт (Барабинская низменность, гати по болотам)","лесной тракт (тайга, бор, гати)","предгорный тракт (отроги Саян у Нижнеудинска)","сухопутный волок-тракт (Иркутск→Качуг, через хребтик к воде)"],"sea":["весна-распутица","лето","осень-распутица"],"cap":"телега да обоз по сухой дороге"},{"id":"b-troyka","n":"Курьерская тройка","cat":"transport","cnt":4,"v":16,"ter":["мощёный тракт (шоссе)","лесисто-болотистая равнина","холмы (Валдайская возвышенность)","грунтовый тракт (Владимирка)","приречная пойма (стрелка Оки и Волги)","железнодорожный коридор (чугунка Пб–Москва–Нижний, рельсы вдоль шоссе)","тракт (равнинный почтовый, Сибирский тракт)","лесная глухомань (вятско-камские боры, гати)","степной тракт (Барабинская низменность, гати по болотам)","лесной тракт (тайга, бор, гати)","предгорный тракт (отроги Саян у Нижнеудинска)","сухопутный волок-тракт (Иркутск→Качуг, через хребтик к воде)"],"sea":["весна-распутица","лето","осень-распутица"],"cap":"с ветерком — но только по тракту"},{"id":"b-sannyy","n":"Зимний обоз","cat":"transport","cnt":16,"v":13,"ter":["мощёный тракт (шоссе)","лесисто-болотистая равнина","холмы (Валдайская возвышенность)","грунтовый тракт (Владимирка)","приречная пойма (стрелка Оки и Волги)","железнодорожный коридор (чугунка Пб–Москва–Нижний, рельсы вдоль шоссе)","тракт (равнинный почтовый, Сибирский тракт)","лесная глухомань (вятско-камские боры, гати)","степной тракт (Барабинская низменность, гати по болотам)","лесной тракт (тайга, бор, гати)","предгорный тракт (отроги Саян у Нижнеудинска)","сухопутный волок-тракт (Иркутск→Качуг, через хребтик к воде)","зимник по льду реки (та же Лена, но застывшая — санный гон)","распутица: ни вода, ни лёд (ледоход/шуга, заберегá, наледи)","болота-мари и наледи","портовый бар / мелководье на выходе","прибрежное море (каботаж)","островной пролив (Курилы)","открытое море (Великий океан)","островная перевалка (Алеуты)","большой морской кросс (залив Аляска)","прибрежный подход с рифами"],"sea":["зима"],"cap":"сани да собаки — по снегу, льду и через зимний залив"},{"id":"b-rechnoy","n":"Речной ход","cat":"transport","cnt":12,"v":12,"ter":["речной путь (Тверца — Мста — Волхов, барочный)","приречная пойма (стрелка Оки и Волги)","река (Волга-Кама, плёсы и перевозы)","речной выезд (Иртыш, Тобол)","верховья реки (мелкая Лена, Качуг→Усть-Кут — только малым ходом)","большая судоходная река (Усть-Кут→Якутск, барки и паузки по течению)"],"sea":["весна-распутица","лето","осень-распутица"],"cap":"вниз по судоходной реке — Волга да Лена (зимой встаёт — на сани)"},{"id":"b-vyuchnyy","n":"Вьючный караван","cat":"transport","cnt":9,"v":6,"ter":["горная тропа (Уральский водораздел, подъёмы и перевалы)","предгорный тракт (отроги Саян у Нижнеудинска)","распутица: ни вода, ни лёд (ледоход/шуга, заберегá, наледи)","конная вьючная тропа по тайге","болота-мари и наледи","горная тропа по речным долинам (Мая/Юдома)","горный перевал (хребет Джугджур)","оленья тропа","собачья тропа к побережью"],"sea":["зима","весна-распутица","лето","осень-распутица"],"cap":"через горы и хляби — вьюком, в любой сезон"},{"id":"b-morskoy","n":"Морской бросок","cat":"transport","cnt":6,"v":14,"ter":["портовый бар / мелководье на выходе","прибрежное море (каботаж)","островной пролив (Курилы)","открытое море (Великий океан)","островная перевалка (Алеуты)","большой морской кросс (залив Аляска)","прибрежный подход с рифами"],"sea":["весна-распутица","лето","осень-распутица"],"cap":"под парусом по морю (зимой залив скован — на зимнем обозе)"},{"id":"chugunka-poezd","n":"Чугунка","cat":"transport","cnt":2,"v":46,"ter":["железнодорожный коридор (чугунка Пб–Москва–Нижний, рельсы вдоль шоссе)"],"sea":["зима","весна-распутица","лето","осень-распутица"],"cap":"паровик-экспресс — да только до Нижнего"},{"id":"napast-razboyniki","n":"Лихие люди (разбойники)","cat":"napast","cnt":4,"blocks":true,"cap":"Из чащи свистнули — пожалте, барин, слазь:\nкисет, и шуба, и депеша — всё в грязь.\nГонца не убьют, чай не лютый народ —\nа вот лошадей и бумагу сведут наперёд."},{"id":"napast-slomannaya-os","n":"Сломанная ось / опрокинулся возок","cat":"napast","cnt":3,"blocks":true,"cap":"Хрясь — и ось пополам, и возок на боку,\nколесо укатилось в крапиву, в реку.\nЛежи да гляди в равнодушную высь:\nдепеша казённа, а ось — твоя, барин, авось."},{"id":"napast-podorozhnaya-ne-v-poryadke","n":"Подорожная не в порядке / застава","cat":"napast","cnt":4,"blocks":true,"cap":"Бумага не та, и печать не туда —\nстоишь у шлагбаума, как сирый, года.\nГонец без бумаги — не гонец, а пустяк:\nживой, да казённо тебя вроде как нет."},{"id":"napast-net-loshadej","n":"Нет лошадей на станции / падёж","cat":"napast","cnt":3,"blocks":true,"cap":"Все кони в разгоне, а тех, что в хлеву,\nпотравой свалило — лежат на полу.\nСмотритель разводит руками: 'Нету-с, изволь подождать' —\nа Питеру некогда, Питеру слать да слать."},{"id":"napast-karantin","n":"Холерный карантин / оцепление","cat":"napast","cnt":3,"blocks":true,"cap":"Шлагбаум да дёготь, да дым по ноздрям —\nхолера гуляет, и ход заперт нам.\nСиди в карантине, депешу окуривай в дым:\nбумаге-то что, а тебе помирать молодым."},{"id":"napast-rekrutskij-nabor","n":"Рекрутский набор / придрался исправник","cat":"napast","cnt":3,"blocks":true,"cap":"Исправник нагрянул, насупил усы:\n'А ну, кто тут лишний?' — и в рекруты, в часы.\nЯмщик твой острижен, рыдает родня —\nдепеша стоит, а в солдатах ямщик до седьмого огня."},{"id":"napast-padezh-vyuchnyh","n":"Падёж вьючного скота (лошади/олени)","cat":"napast","cnt":2,"blocks":true,"cap":"Гнус да бескормица, наледь да мор —\nполёг твой обоз, и весь сказ, и весь сбор.\nВьюки на снегу, а везти-то на ком?\nТундра не плачет — ей всё нипочём."},{"id":"napast-pyanyj-yamshchik","n":"Пьяный ямщик заплутал","cat":"napast","cnt":4,"cap":"Ямщик загулял, завернул в буерак,\nпоёт, да плутает, да правит не так.\nК утру протрезвел — а кругом не пойму:\nне та полоса, не та верста, не туда — и ему, и тебе."},{"id":"napast-volki","n":"Волки","cat":"napast","cnt":3,"cap":"Из ельника жёлтым — глаза да оскал,\nи тройка взбесилась, понёс да попал.\nПали в темноту, жги последний пучок:\nволку-то ужин, а Питеру — срок."},{"id":"napast-pereprava-zaper","n":"Перевоз заперт / паромщик пьян","cat":"napast","cnt":2,"blocks":true,"cap":"Паром на той стороне, паромщик в дугу,\nрека широка, а ты на бегу.\nКричи через воду, маши хоть рублём —\nна том берегу тебя слышат, да спят себе сном."},{"id":"sredstvo-konvoy","n":"Вооружённый конвой / отбились","cat":"sredstvo","cnt":2,"cures":"napast-razboyniki","cap":"Свистни казачков, заряжай да пали —\nлихие в кусты, а мы — на рыси.\nКонвой при обозе — и нож не указ:\nдепеша при сабле дороже, чем мы."},{"id":"sredstvo-kuznec","n":"Кузнец / запасная ось — перековали","cat":"sredstvo","cnt":3,"cures":"napast-slomannaya-os","cap":"Кузнец молотком по железу: тук-тук —\nновая ось вместо хрустнувших мук.\nВозок на колёса, поклажу назад,\nкатись, ваше дело, покуда не в ад."},{"id":"sredstvo-spravnaya-podorozhnaya","n":"Справная подорожная / бумаги улажены","cat":"sredstvo","cnt":3,"cures":"napast-podorozhnaya-ne-v-poryadke","cap":"Сунь смотрителю в лапу целковый-другой —\nи печать заиграла, и ты не чужой.\nБумага была не та, а теперь та:\nвзятка — она и при Боге чиста."},{"id":"sredstvo-svezhaya-troyka","n":"Свежая тройка / перепрягли","cat":"sredstvo","cnt":3,"cures":"napast-net-loshadej","cap":"Пригнали с выпаса — звон бубенца,\nперепрягли да хлестнули с крыльца.\nКлячи в разгоне? А эти свежи —\nтрогай, болезный, покуда бежит!"},{"id":"sredstvo-okurivanie-propusk","n":"Окурили бумагу / лекарь дал пропуск","cat":"sredstvo","cnt":2,"cures":"napast-karantin","cap":"Окурим бумагу над уксусным чадом,\nлекарь печать приложил — и не надо.\nХолера не тронет — да дым в нос шибнёт:\nживой да прокопчённый, а всё же вперёд."},{"id":"sredstvo-vykupnoj-bilet","n":"Выкупной билет / откупились от набора","cat":"sredstvo","cnt":2,"cures":"napast-rekrutskij-nabor","cap":"Исправнику в руку — зачётный билет:\nямщика не забрили, и недоросля нет.\nЧужого под красную шапку — изволь,\nа нашему — прогоны да дальше, не в строй."},{"id":"sredstvo-smena-zverya","n":"Сменили зверя / свежий вьюк","cat":"sredstvo","cnt":2,"cures":"napast-padezh-vyuchnyh","cap":"Пал олень от гнуса да наледи злой —\nу тунгуса сменяем на свежий другой.\nПоклажу на нового, мёртвого прочь:\nгруз дойдёт, а зверя — не жаль, не помочь."},{"id":"sredstvo-parom-perevozchik","n":"Нашли перевозчика / карбас","cat":"sredstvo","cnt":2,"cures":"napast-pereprava-zaper","cap":"Паромщик упился — да карбас не спит:\nсговорим мужика, он на тот берег свозит.\nВесло да течение, Бог да авось —\nдепеша на сухом, а возок-то — насквозь."},{"id":"kozyr-tuz-podorozhnaya","n":"Фельдъегерь с подорожной за государевой подписью","cat":"kozyr","cnt":2,"prot":"napast-podorozhnaya-ne-v-poryadke","surge":12,"cap":"А я подорожную справил вперёд —\nза подписью царской, гербовый разворот.\nПускай у заставы другой повздыхает в графе:\nфельдъегерь не ждёт — фельдъегерь в седле."},{"id":"kozyr-vooruzhennyj-konvoj","n":"Вооружённый конвой при обозе","cat":"kozyr","cnt":2,"prot":"napast-razboyniki","surge":10,"cap":"А ну, налетай! — да у нас при возах\nконвой с ружьём да казак на часах.\nЛихой человек, ты не там обознался:\nкто с конвоем идёт — тот с лихвой и остался."},{"id":"kozyr-zapasnoj-oboz","n":"Запасной обоз с коновалом","cat":"kozyr","cnt":2,"prot":"napast-net-loshadej","surge":10,"cap":"Хоть пал на станции весь конский завод —\nа у меня запасной табунок идёт.\nКоновал при обозе, подпруга цела:\nстой кукуй на пустой, а моя — повезла."},{"id":"kozyr-byvalyj-yamshchik","n":"Бывалый ямщик-проводник","cat":"kozyr","cnt":2,"prot":"napast-slomannaya-os","surge":10,"cap":"А у меня ямщик — седой, тёртый волк:\nкаждый ухаб на тракте в лицо запомнил, толк.\nТвоя бы ось тут хрустнула в щепу —\nа он объедет выбоину, да ещё и тебя обопну."},{"id":"kozyr-lekar-pri-otryade","n":"Лекарь при отряде / окурочное свидетельство","cat":"kozyr","cnt":2,"prot":"napast-karantin","surge":10,"cap":"Холерой пугаешь? А лекарь при мне,\nи бумага окурена — чист, как слеза по весне.\nСиди в оцеплении, нюхай свой дым:\nя пропуск казённый — а ты карантин."},{"id":"napast-soshla-s-relsov","n":"Сошла с рельсов / размыло насыпь","cat":"napast","cnt":2,"blocks":true,"cap":"Чугунка-голубушка, пых да под откос —\nнасыпь размыло, и кончился спрос!\nСидит наш богач на казённом узле:\nбыл барин в вагоне — стал пеший в золе.\nРасписанье молчит, семафор не горит —\nдогонит и тройка того, кто стоит."},{"id":"sredstvo-remont-puti","n":"Путевая артель / подняли с домкрата","cat":"sredstvo","cnt":1,"cures":"napast-soshla-s-relsov","cap":"Кличь артель да тащи домкрат —\nнасыпь подсыплем, и вагон будет рад!\nСмазали ось, отворили семафор:\nпых — и поехали, кончен затор.\nКазна заплатила, мужик подопрёт —\nи снова депеша по рельсам идёт."}],"zones":[{"i":1,"n":"Европейская Россия: Петербург — Москва — Нижний — Казань — Екатеринбург","ter":["мощёный тракт (шоссе)","лесисто-болотистая равнина","речной путь (Тверца — Мста — Волхов, барочный)","холмы (Валдайская возвышенность)","грунтовый тракт (Владимирка)","приречная пойма (стрелка Оки и Волги)","железнодорожный коридор (чугунка Пб–Москва–Нижний, рельсы вдоль шоссе)","река (Волга-Кама, плёсы и перевозы)","тракт (равнинный почтовый, Сибирский тракт)","лесная глухомань (вятско-камские боры, гати)","горная тропа (Уральский водораздел, подъёмы и перевалы)"],"v":258},{"i":2,"n":"Западная Сибирь: к столице Сибири Томску (Екатеринбург → Иркутск)","ter":["речной выезд (Иртыш, Тобол)","степной тракт (Барабинская низменность, гати по болотам)","речная переправа (Обь)","лесной тракт (тайга, бор, гати)","речная переправа (Енисей)","предгорный тракт (отроги Саян у Нижнеудинска)","речная переправа (Ангара)"],"v":310},{"i":3,"n":"Зона 4. Лена-матушка: Иркутск → Якутск","ter":["сухопутный волок-тракт (Иркутск→Качуг, через хребтик к воде)","верховья реки (мелкая Лена, Качуг→Усть-Кут — только малым ходом)","большая судоходная река (Усть-Кут→Якутск, барки и паузки по течению)","зимник по льду реки (та же Лена, но застывшая — санный гон)","распутица: ни вода, ни лёд (ледоход/шуга, заберегá, наледи)"],"v":218},{"i":4,"n":"Якутско-Охотский тракт: вьючный ад","ter":["речная переправа","конная вьючная тропа по тайге","болота-мари и наледи","горная тропа по речным долинам (Мая/Юдома)","горный перевал (хребет Джугджур)","оленья тропа","собачья тропа к побережью"],"v":107},{"i":5,"n":"Зона 6. Морской бросок: Охотск → Ситка (Новоархангельск)","ter":["портовый бар / мелководье на выходе","прибрежное море (каботаж)","островной пролив (Курилы)","открытое море (Великий океан)","островная перевалка (Алеуты)","большой морской кросс (залив Аляска)","прибрежный подход с рифами"],"v":173}]};
+
+// ─── правила дуэли (порт src/variant.ts: одно действие, рука 7, свой этап, блок=стоп, vm=9) ───
+const SEASONS = ['зима','весна-распутица','лето','осень-распутица'];
+const VM = 9, TICK = 7, WALKBASE = 3, HAND = 7;
+const PACK = new Set(['vyuchnye-loshadi','vyuchnye-oleni','olenya-upryazhka','sobachya-upryazhka','b-vyuchnyy']);
+const ROAD_RAIL = new Set(['chugunka-poezd','perekladnaya-troyka','kibitka-tarantas','b-guzhevoy','b-troyka']); // «размыло путь» бьёт дорожный/ж-д транспорт
+
+const CARD = {}; DATA.cards.forEach(c => CARD[c.id] = c);
+const ZONES = [...DATA.zones].sort((a,b)=>a.i-b.i);
+const ZEND = (() => { const e=[]; let a=0; for(const z of ZONES){ a+=z.v; e.push(a);} return e; })();
+const FINISH = ZEND[ZEND.length-1];
+const SEA = ZEND.length-1;                 // open-sea leg (последний этап)
+const SHORE = SEA===0?0:ZEND[SEA-1];        // Охотский берег (начало морского этапа)
+const NN = 155;                             // Нижний (~60% Евр.России) — чугунка-экспресс не идёт дальше
+// ─── против кого играем: 1–3 бота (человек всегда Игрок 1) или классический hotseat ───
+const BOT_STYLES = { racer:'гонец (не атакует)', duelist:'дуэлист (блок+укол)', aggroMax:'налётчик (бьёт всегда)', sharper:'шулер (туз и блеф)', master:'мастер (полный стек)' };
+const CFG = { bots: 1, styles: ['duelist','sharper','racer'] }; // bots=0 ⇒ hotseat (2 человека)
+let NAMES = ['Игрок 1','Игрок 2'];
+
+// Иконки транспортных архетипов — одни и те же на картах в руке и в подписях зон коридора.
+const TICON = {'b-guzhevoy':'🐴','b-troyka':'🔔','b-sannyy':'🛷','b-rechnoy':'🛶','b-vyuchnyy':'🦌','b-morskoy':'⛵','chugunka-poezd':'🚂'};
+const SLET = ['З','В','Л','О']; // порядок = SEASONS: зима, весна, лето, осень
+
+const zoneIdx = pos => { for(let i=0;i<ZEND.length;i++) if(pos<ZEND[i]) return i; return ZEND.length-1; };
+const zoneStart = pos => { const zi=zoneIdx(pos); return zi===0?0:ZEND[zi-1]; };
+const eVerst = c => Math.round((c.v||0)*VM);
+const eWalk = () => Math.round(WALKBASE*VM);
+const WALK_FACTOR = { 'лето':1, 'весна-распутица':2/3, 'осень-распутица':2/3, 'зима':1/2 };
+const seasonalWalk = s => Math.round(eWalk() * (WALK_FACTOR[s] ?? 1)); // лето 27 · распутица 18 · зима 14
+
+function transportValid(c, pos, season){
+  if(c.cat!=='transport') return false;
+  if(!c.sea || !c.sea.includes(season)) return false;
+  if(c.id==='chugunka-poezd' && pos>=NN) return false; // рельсы кончаются в Нижнем
+  if(zoneIdx(pos)===SEA && season==='зима' && c.id!=='b-sannyy') return false; // зимнее море берёт только зимний обоз
+  const zter = ZONES[zoneIdx(pos)].ter;
+  return !!c.ter && c.ter.some(t => zter.includes(t));
+}
+// В каких этапах карта в принципе ходит (то же пересечение террейнов, что в transportValid) —
+// для «паспорта карты» и подписей зон; считается из тех же данных, разойтись с движком не может.
+const zonesFor = c => ZONES.map(z => !!c.ter && c.ter.some(t => z.ter.includes(t)));
+function movePlayable(c, pos, season){
+  if(!transportValid(c,pos,season)) return {ok:false, landing:pos};
+  let raw = pos + eVerst(c);
+  if(c.id==='chugunka-poezd' && raw>NN) raw = NN;
+  if(raw>FINISH) return {ok:true, landing:FINISH};
+  return {ok:true, landing:raw};
+}
+const STORM_SEASONS = new Set(['весна-распутица','осень-распутица']);
+const stormHere = (pos,season) => zoneIdx(pos)===SEA && STORM_SEASONS.has(season); // шторма на море осенью/весной
+// «ШЛАГБАУМ»: заставы — Иркутск (вход на Лену) и Охотский берег (вход в море). За один ход
+// заставу не перескочить (перенос сгорает); пересечь — только ходом С заставы транспортом,
+// годным по ту сторону. В море переносом не уйти.
+const GATES = [ZEND[1], SHORE]; // [568, 893]
+function gateCap(pos, landing){ let l=landing; for(const g of GATES) if(pos<g && l>g) l=g; return l; }
+// Пешком: до заставы можно, через — нельзя (стоя на заставе, пешком не продвигаешься).
+function walkLanding(pos, season){
+  if(GATES.includes(pos)) return pos;
+  return gateCap(pos, Math.min(FINISH, pos + seasonalWalk(season)));
+}
+// Кап по ВАЛИДНОСТИ: транспорт не въезжает в этап, где он не ходит, — встаёт ровно на границе
+// (речной ход упирается в 786; вьючный, годный по обе стороны, едет сквозь).
+function validityCap(c, pos, landing, season){
+  for(let zi=zoneIdx(pos); zi<ZEND.length-1; zi++){
+    const b=ZEND[zi];
+    if(b>=landing) break;
+    if(!transportValid(c,b,season)) return b;
+  }
+  return landing;
+}
+// landing = движок + штормовой штраф на море (½ в распутицу) + капы: валидность и заставы
+function duelLanding(c, pos, season){
+  const m = movePlayable(c,pos,season);
+  if(!m.ok) return m;
+  const cap = l => gateCap(pos, validityCap(c,pos,l,season));
+  if(stormHere(pos,season)) return {ok:true, landing:cap(Math.min(FINISH, pos + Math.round(eVerst(c)*0.5)))};
+  return {ok:true, landing:cap(m.landing)};
+}
+// Рывок контрудара (туз/запоздалый козырь): +surge×VM, не дальше финиша и не сквозь заставу.
+function surgeLanding(pos, card){ return gateCap(pos, Math.min(FINISH, pos + Math.round((card.surge ?? 10)*VM))); }
+// «Туз в рукаве» СГОРАЕТ при проходе этапа: пересёк границу (по duelZoneIdx — стоя на заставе,
+// ты ещё в нижней зоне и заслон жив) — заслон уходит в сброс НЕ вскрываясь (в историю
+// тузов/блефов не идёт). Откат назад (укол/зимовка) заслон не жжёт.
+function burnShieldOnCross(p, fromPos){
+  if(p.shield && duelZoneIdx(p.pos) > duelZoneIdx(fromPos)){
+    G.deck.discard.push(p.shield.id); p.shield = null; p.shs.burned++;
+    log(`▸ Заслон ${NAMES[p.id]} сгорел на границе — новый этап, старые хитрости не в счёт.`);
+  }
+}
+function napastApplicable(nap, tgt){
+  if(tgt.finished) return false;
+  if(nap.blocks && tgt.block) return false;
+  if(tgt.imm.has(nap.id)) return false;
+  const act = tgt.active ? tgt.active.id : null;
+  if(nap.id==='napast-soshla-s-relsov') return !!act && ROAD_RAIL.has(act);
+  if(nap.id==='napast-padezh-vyuchnyh') return !!act && PACK.has(act);
+  return true;
+}
+// Для ТАРГЕТИНГА фишка ровно на заставе — ещё в покидаемой (нижней) зоне: её прижимают на
+// въезде, а из-за шлагбаума её не достать. (Движение при этом уже по правилам следующей зоны.)
+const duelZoneIdx = pos => { const zi=zoneIdx(pos); return zi>0 && GATES.includes(pos) ? zi-1 : zi; };
+const duelZoneStart = pos => { const zi=duelZoneIdx(pos); return zi===0?0:ZEND[zi-1]; };
+const sameZone = (a,b) => duelZoneIdx(a.pos)===duelZoneIdx(b.pos);
+// С ГРАНИЦЫ ЭТАПОВ (стоя ровно на стыке зон) бьёшь в ОБА соседних этапа — застава как
+// господствующая высота; сам при этом для чужих атак остаёшься в нижней зоне.
+const onBoundary = pos => pos!==FINISH && ZEND.includes(pos);
+function canAttack(a,b){
+  const tz = duelZoneIdx(b.pos);
+  if(onBoundary(a.pos)){ const up = zoneIdx(a.pos); return tz===up || tz===up-1; }
+  return duelZoneIdx(a.pos)===tz;
+}
+function seasonStung(pos){ const zi=zoneIdx(pos); const base = zi===0?5 : zi>=3?10:8; return Math.max(zoneStart(pos), pos-base); }
+
+// ─── состояние ───
+let G;
+function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function buildDeck(){ const pool=[]; for(const c of DATA.cards) for(let k=0;k<(c.cnt||1);k++) pool.push(c.id); return {draw:shuffle(pool), discard:[]}; }
+function draw(){ const d=G.deck; if(d.draw.length===0){ if(d.discard.length===0) return null; d.draw=shuffle(d.discard); d.discard=[]; } const id=d.draw.pop(); return id?CARD[id]:null; }
+
+function newGame(){
+  const nBots = Math.max(0, Math.min(3, CFG.bots|0));
+  const n = nBots > 0 ? 1 + nBots : 2; // человек всегда Игрок 1 (id 0)
+  const styles = nBots > 0 ? [null, ...CFG.styles.slice(0, nBots).map(s => BOT_STYLES[s] ? s : 'duelist')] : [null, null];
+  NAMES = nBots > 0
+    ? ['Ты', ...styles.slice(1).map((s,i) => `Бот ${i+2} · ${(BOT_STYLES[s]||'').split(' ')[0]}`)]
+    : ['Игрок 1','Игрок 2'];
+  const deck = buildDeck();
+  const players = [...Array(n).keys()].map(id => ({ id, pos:0, hand:[], active:null, moved:false, block:null, imm:new Set(), finished:false, finishOrder:null, stings:0, shield:null, shs:{placed:0,aces:0,bluffs:0,burned:0} }));
+  G = { players, styles, deck, seasonIdx: Math.floor(Math.random()*4), round:0, finishCounter:0, over:false, winner:null, log:[], queue:[], cur:null, phase:'pass', sel:null, pendingWalk:false };
+  for(const p of players) for(let k=0;k<HAND;k++){ const c=draw(); if(c) p.hand.push(c); }
+  startRound();
+}
+const isBot = p => !!(G && G.styles && G.styles[p.id]);
+const vsBots = () => G.styles.some(s => s);
+function season(){ return SEASONS[G.seasonIdx % 4]; }
+
+function startRound(){
+  G.round++;
+  G.queue = [...G.players].filter(p=>!p.finished).sort((a,b)=> b.pos-a.pos || a.id-b.id);
+  nextTurn();
+}
+function nextTurn(){
+  if(G.over) return;
+  if(G.queue.length===0){ endRound(); return; }
+  G.cur = G.queue.shift();
+  // draw 1 at turn start
+  const c = draw(); if(c){ c.__fresh = G.cur.hand.length; G.cur.hand.push(c); G.cur._freshIdx = G.cur.hand.length-1; }
+  G.sel = null; G.pendingWalk = false;
+  if(isBot(G.cur)){
+    G.phase = 'bot'; render();
+    const g = G, p = G.cur;
+    setTimeout(() => { if(G === g && !G.over && G.cur === p) botPlay(p); }, 420);
+  } else if(vsBots()){
+    // единственный человек — экран «передай устройство» не нужен
+    G.phase = 'choose'; render();
+  } else {
+    G.phase = 'pass'; render(); showPass(G.cur);
+  }
+}
+function endRound(){
+  if(G.players.some(p=>p.finished)){ finishGame(); return; }
+  if(G.round % TICK === 0) tick();
+  if(G.over) return;
+  startRound();
+}
+function tick(){
+  G.seasonIdx++;
+  const s = season();
+  for(const p of G.players){
+    p.imm.clear();
+    if(p.finished) { p.moved=false; continue; }
+    if(p.moved && p.active && !transportValid(p.active, p.pos, s)){
+      const before=p.pos; p.pos = seasonStung(p.pos);
+      log(`⏱ Сезон сменился — ${s}. ${NAMES[p.id]} застрял не на том ходу: −${before-p.pos} вёрст.`,'tick');
+    }
+    // зимовка: с приходом зимы всех, кто не пересёк море (зона 6), отбрасывает к Охотскому берегу.
+    // Собачья упряжка — зимняя контригра (переходит зону 6 зимой). Финишёров не трогает.
+    if(s==='зима' && zoneIdx(p.pos)===SEA && p.pos>SHORE){ p.pos = SHORE; p.stings++; log(`⏱ Зимовка: ${NAMES[p.id]} не успел за зиму — отброшен к Охотскому берегу.`,'tick'); }
+    p.moved = false;
+  }
+  if(G.log.filter(l=>l.cls==='tick').length && !G.players.some(p=>p.moved)) {}
+  log(`⏱ Колесо повернулось: нынче ${s}.`,'tick');
+}
+function checkFinish(p){ if(!p.finished && p.pos>=FINISH){ p.pos=FINISH; p.finished=true; p.finishOrder=G.finishCounter++; } }
+function finishGame(){
+  G.over = true;
+  const fin = G.players.filter(p=>p.finished).sort((a,b)=>a.finishOrder-b.finishOrder);
+  G.winner = fin.length ? fin[0] : [...G.players].sort((a,b)=>b.pos-a.pos)[0];
+  render(); showWin();
+}
+
+function log(msg, cls){ G.log.push({msg, cls}); }
+
+// ─── применение действия ───
+function actMove(card){
+  const p=G.cur, s=season();
+  const m = duelLanding(card, p.pos, s);
+  if(!m.ok || p.block) return;
+  const storm = stormHere(p.pos, s);
+  const from = p.pos;
+  const gain = m.landing - p.pos;
+  p.pos = m.landing; p.active = card; p.moved = true;
+  removeCard(p, card); G.deck.discard.push(card.id);
+  log(`▸ ${NAMES[p.id]} — «${card.n}», +${gain}${storm?' (шторм, ½)':''} → ${p.pos} вёрст.`);
+  burnShieldOnCross(p, from);
+  endTurn();
+}
+function actWalk(){
+  const p=G.cur, s=season();
+  if(zoneIdx(p.pos)===SEA) return; // по морю пешком нельзя — нужен транспорт
+  const wLand = walkLanding(p.pos, s); // кап на заставе; с заставы пешком не уйти
+  if(wLand <= p.pos) return;
+  const wd = wLand - p.pos;
+  const from = p.pos;
+  p.pos = wLand; p.active = null; p.moved = true;
+  log(`▸ ${NAMES[p.id]} бредёт пешком, +${wd}${s==='лето'?'':' ('+s.split('-')[0]+')'}${p.block?' — под блоком':''}${GATES.includes(p.pos)?' — упёрся в заставу':''} → ${p.pos} вёрст.`);
+  burnShieldOnCross(p, from);
+  G.pendingWalk = true; // must discard 1
+  G.phase = 'discard'; G.sel=null; checkFinish(p); render();
+  if(p.finished){ finishAfter(); }
+}
+function actShield(card){ // «Туз в рукаве»: спрятать ОДНУ карту рубашкой вверх — козырь или блеф
+  const p=G.cur;
+  if(p.shield) return; // заслон уже стоит
+  removeCard(p, card);
+  p.shield = card; p.shs.placed++;
+  log(`▸ ${NAMES[p.id]} прячет карту в рукав — заслон выставлен.`);
+  endTurn();
+}
+function actAttack(card, t){
+  const p=G.cur;
+  if(!(card.cat==='napast' && t && t.id!==p.id && !t.finished && canAttack(p,t) && napastApplicable(card,t))) return;
+  removeCard(p, card);
+  // «Туз в рукаве»: авто-контрудара из руки НЕТ — отвечает только заранее выставленный заслон.
+  if(t.shield){
+    const sh=t.shield; t.shield=null; G.deck.discard.push(sh.id);
+    if(sh.cat==='kozyr'){ // настоящий туз универсален — бьёт любую напасть
+      t.shs.aces++;
+      const before = t.pos;
+      t.pos = surgeLanding(t.pos, sh); // рывок капается заставами: шлагбаум не пробить, в море не уйти
+      const surge = t.pos - before;
+      t.imm.add(card.id);
+      if(card.blocks && !p.block && !p.imm.has(card.id)){ p.block = card; }
+      else G.deck.discard.push(card.id);
+      log(`✦ ТУЗ В РУКАВЕ! ${NAMES[t.id]} вскрыл «${sh.n}» — рывок +${surge}${GATES.includes(t.pos)?' (до заставы ⛩)':''}${card.blocks && p.block===card ? `; «${card.n}» рикошетом в ${NAMES[p.id]}` : ''}.`,'cf');
+      toast('Туз в рукаве!', sh.cap || '');
+      checkFinish(t);
+      endTurn(); return;
+    }
+    t.shs.bluffs++; // блеф разоблачён публично — напасть проходит
+    log(`▸ Блеф раскрыт: в рукаве у ${NAMES[t.id]} — «${sh.n}»! Напасть проходит.`);
+  }
+  if(card.blocks){
+    t.block = card; // карта ОСТАЁТСЯ на жертве; в сброс попадёт один раз — при лечении (actCure)
+    log(`▸ ${NAMES[p.id]} швырнул «${card.n}» в ${NAMES[t.id]} — СТОП!`);
+  } else {
+    const before=t.pos; t.pos = Math.max(duelZoneStart(t.pos), t.pos - Math.round(15*VM)); G.deck.discard.push(card.id); // укол: −135; стоящего на заставе сдёргивает вглубь покидаемой зоны (не −0)
+    log(`▸ ${NAMES[p.id]} кольнул «${card.n}»: ${NAMES[t.id]} −${before-t.pos} вёрст.`);
+  }
+  endTurn();
+}
+function actCure(card){
+  const p=G.cur;
+  if(!p.block) return;
+  const asKozyr = card.cat==='kozyr' && card.prot===p.block.id; // запоздалый контрудар с руки
+  if(card.cat!=='sredstvo' && !asKozyr) return;
+  const was=p.block.n; G.deck.discard.push(p.block.id); p.block = null;
+  let extra='';
+  if(asKozyr){ const before=p.pos; p.pos=surgeLanding(p.pos, card); checkFinish(p); burnShieldOnCross(p, before); extra=`, рывок +${p.pos-before}${GATES.includes(p.pos)?' (до заставы ⛩)':''}`; }
+  log(`▸ ${NAMES[p.id]} снял «${was}» ${asKozyr?'козырем':'средством'} «${card.n}»${extra}.`);
+  removeCard(p, card); G.deck.discard.push(card.id);
+  endTurn();
+}
+function actDiscard(card){ // for walk/pass
+  const p=G.cur; removeCard(p, card); G.deck.discard.push(card.id);
+  G.pendingWalk=false; endTurn();
+}
+function actPass(){ G.phase='discard'; G.sel=null; log(`▸ ${NAMES[G.cur.id]} пасует — сброс и добор.`); render(); }
+function startMultiDiscard(){ G.phase='multidiscard'; G.discardSel=new Set(); G.sel=null; render(); }
+function toggleDiscard(idx){ if(!G.discardSel) G.discardSel=new Set(); if(G.discardSel.has(idx)) G.discardSel.delete(idx); else if(G.discardSel.size<7) G.discardSel.add(idx); render(); }
+function applyMultiDiscard(){
+  const p=G.cur; const cards=[...G.discardSel].map(i=>p.hand[i]);
+  for(const c of cards){ removeCard(p,c); G.deck.discard.push(c.id); }
+  let drew=0; while(p.hand.length<HAND){ const d=draw(); if(!d) break; p.hand.push(d); drew++; }
+  log(`▸ ${NAMES[p.id]} сбросил ${cards.length} карт${cards.length===1?'у':''} и добрал ${drew} — ищет ход.`);
+  G.discardSel=null; endTurn();
+}
+
+function removeCard(p, card){ const i=p.hand.indexOf(card); if(i>=0) p.hand.splice(i,1); }
+function finishAfter(){ // after a walk that finished
+  G.queue=[]; endTurn();
+}
+function endTurn(){
+  const p=G.cur;
+  checkFinish(p);
+  // trim safety (should already be 7 except walk/pass handled via discard)
+  while(p.hand.length>HAND){ p.hand.pop(); }
+  delete p._freshIdx;
+  if(G.over) return;
+  if(p.finished){ // finish-the-round: let opponent take their turn if pending, then end
+    nextTurn(); return;
+  }
+  nextTurn();
+}
+
+// ─── боты (порт эвристик src/variant.ts: racer/duelist/aggroMax/sharper/master) ───
+function worstCardOf(p){ // лишний транспорт (мин. вёрсты) → напасть → первая
+  const tr = p.hand.filter(c=>c.cat==='transport');
+  if(tr.length>3) return tr.reduce((a,b)=>((a.v||0)<=(b.v||0)?a:b));
+  return p.hand.find(c=>c.cat==='napast') || p.hand[0];
+}
+const rivalsOf = p => G.players.filter(o=>o.id!==p.id && !o.finished);
+const attackableOf = p => rivalsOf(p).filter(o=>canAttack(p,o));
+const bestTargetOf = p => attackableOf(p).filter(o=>o.pos>=p.pos).sort((a,b)=>b.pos-a.pos)[0] || null;
+const findCureOf = p => p.block ? (p.hand.find(c=>c.cat==='sredstvo') || p.hand.find(c=>c.cat==='kozyr'&&c.prot===p.block.id) || null) : null;
+function bestTransportOf(p){
+  if(p.block) return null;
+  let best=null, bl=p.pos;
+  for(const c of p.hand){ if(c.cat!=='transport') continue; const m=duelLanding(c,p.pos,season()); if(m.ok&&m.landing>bl){best=c;bl=m.landing;} }
+  return best;
+}
+const blockersFor = (p,t) => p.hand.filter(c=>c.cat==='napast'&&c.blocks&&napastApplicable(c,t));
+const stingsFor  = (p,t) => p.hand.filter(c=>c.cat==='napast'&&!c.blocks&&napastApplicable(c,t));
+const atChoke = t => zoneIdx(t.pos)===SEA || GATES.includes(t.pos) || GATES.some(g=>t.pos<g && g-t.pos<=120);
+function shieldPick(p){ // как bluffer/sharper: козырь; иначе блеф МЁРТВОЙ картой с p=0.5
+  if(p.shield || !attackableOf(p).length) return null;
+  const rival = attackableOf(p)[0];
+  const k = p.hand.find(c=>c.cat==='kozyr'); if(k) return k;
+  if(Math.random()<0.5){
+    return p.hand.find(c=>c.cat==='napast'&&!napastApplicable(c,rival)) ||
+           p.hand.find(c=>c.cat==='transport'&&!duelLanding(c,p.pos,season()).ok) || null;
+  }
+  return null;
+}
+function botDecide(p, style){
+  const cure = findCureOf(p); if(cure) return {kind:'cure', card:cure};
+  const t = bestTargetOf(p);
+  const near = t && (FINISH - t.pos <= 250);
+  if(style==='aggroMax'){
+    if(t){ const n=[...blockersFor(p,t), ...stingsFor(p,t)][0]; if(n) return {kind:'attack', card:n, target:t}; }
+  } else if(style==='duelist'){
+    if(t){
+      const b=blockersFor(p,t)[0]; if(b) return {kind:'attack', card:b, target:t};
+      const s=stingsFor(p,t); if(s.length && (near || t.pos-p.pos>20)) return {kind:'attack', card:s[0], target:t};
+    }
+  } else if(style==='sharper' || style==='master'){
+    const sh = shieldPick(p); if(sh) return {kind:'shield', card:sh};
+    if(t){
+      const b=blockersFor(p,t)[0], s=stingsFor(p,t);
+      if(t.shield){ // чтение публичной истории вскрытий (prior 0.5)
+        const st=t.shs, pAce=(st.aces+1)/(st.aces+st.bluffs+2);
+        if(pAce>=0.4){
+          if(s.length>=2 && (style==='sharper' || atChoke(t))) return {kind:'attack', card:s[0], target:t}; // разминирование
+          return {kind:'move'};
+        }
+      }
+      if(b && (style==='sharper' || atChoke(t))) return {kind:'attack', card:b, target:t};
+      if(s.length && (near || t.pos-p.pos>20)) return {kind:'attack', card:s[0], target:t};
+    }
+  } // style==='racer' — чистая гонка, только лечится и едет
+  return {kind:'move'};
+}
+function botPlay(p){
+  if(G.over || G.cur!==p) return;
+  G.phase='choose';
+  const d = botDecide(p, G.styles[p.id]);
+  if(d.kind==='cure'){ actCure(d.card); return; }
+  if(d.kind==='attack'){ actAttack(d.card, d.target); return; }
+  if(d.kind==='shield'){ actShield(d.card); return; }
+  // move: транспорт → пешком (+сброс 1) → пас (+сброс 1)
+  const best = bestTransportOf(p);
+  if(best){ actMove(best); return; }
+  const wl = zoneIdx(p.pos)===SEA ? p.pos : walkLanding(p.pos, season());
+  if(wl > p.pos){
+    actWalk();
+    if(!G.over && G.phase==='discard' && p.hand.length) actDiscard(worstCardOf(p));
+    return;
+  }
+  actPass();
+  if(!G.over && G.phase==='discard' && p.hand.length) actDiscard(worstCardOf(p));
+}
+
+// ─── рендер ───
+function el(id){ return document.getElementById(id); }
+function render(){
+  // clock
+  el('season').textContent = season();
+  el('tickinfo').textContent = `раунд ${G.round} · до тика ${ (TICK - (G.round % TICK)) % TICK || TICK } · далее ${SEASONS[(G.seasonIdx+1)%4].split('-')[0]}`;
+  const wb = document.querySelectorAll('.wheel b'); wb.forEach((b,i)=>{ b.classList.toggle('on', i===(G.seasonIdx%4)); b.title=SEASONS[i]; });
+  // track — при выбранной транспортной карте подсвечиваем, где она ходит (ярко = поедет сейчас)
+  const selCard = (!G.over && G.cur && G.sel!=null) ? G.cur.hand[G.sel] : null;
+  const selZones = selCard && selCard.cat==='transport' ? zonesFor(selCard) : null;
+  const selSeasonOk = selCard && selCard.cat==='transport' && selCard.sea && selCard.sea.includes(season());
+  const track = el('track'); track.innerHTML='';
+  const zl = el('zlabels'); zl.innerHTML='';
+  ZONES.forEach((z,i)=>{
+    const seg=document.createElement('div');
+    seg.className='zone' + (selZones && selZones[i] ? (selSeasonOk?' okzone':' okzone off') : '');
+    if(selZones && selZones[i]) seg.title = selSeasonOk ? `«${selCard.n}» здесь ходит` : `«${selCard.n}» ходит здесь, но не в ${season()}`;
+    seg.style.flex = z.v; seg.style.background = i%2 ? 'rgba(70,113,90,.12)' : 'rgba(194,145,47,.12)';
+    seg.innerHTML = `<span>${i+1}</span>`; track.appendChild(seg);
+    // подпись зоны + иконки транспортов, которые тут в принципе ходят (тусклый = не в этот сезон)
+    const lab=document.createElement('div'); lab.style.flex=z.v;
+    const nm = z.n.replace(/^Зона \d+\.?\s*/,'').replace(/:.*$/,'').slice(0,22);
+    const icons = DATA.cards.filter(c=>c.cat==='transport' && c.ter && c.ter.some(t=>z.ter.includes(t))).map(c=>{
+      const sok = c.sea.includes(season()) && !(i===SEA && season()==='зима' && c.id!=='b-sannyy');
+      const extra = c.id==='chugunka-poezd' ? ' (только до Нижнего)' : '';
+      return `<span class="${sok?'':'dim'}" title="${c.n}${extra}${sok?' — ходит сейчас':' — не в этот сезон'}">${TICON[c.id]||'?'}</span>`;
+    }).join('');
+    const walk = i===SEA ? '' : `<span title="пешком — по любой суше в любой сезон (лето 27 · распутица 18 · зима 14); через заставу и по морю — нельзя">🚶</span>`;
+    const seaBadge = i===SEA
+      ? (season()==='зима' ? `<span title="зимовка: кого зима застала в море — отбросит к Охотскому берегу; ходит только зимний обоз">❄</span>`
+        : STORM_SEASONS.has(season()) ? `<span title="шторм распутицы: корабль в море идёт вполовину">⛈</span>` : '')
+      : '';
+    lab.innerHTML = `${nm}<span class="ticons">${walk}${icons}${seaBadge}</span>`;
+    zl.appendChild(lab);
+  });
+  GATES.forEach(g=>{ // клейма-заставы: Иркутск и Охотский берег
+    const gm=document.createElement('div');
+    gm.style.cssText = `position:absolute;left:${100*g/FINISH}%;top:-6px;transform:translateX(-50%);font-size:14px;pointer-events:none;opacity:.85`;
+    gm.textContent='⛩'; gm.title='застава: за один ход не перескочить (перенос сгорает), пересечь — только ходом с заставы транспортом, годным по ту сторону; пешком нельзя';
+    track.appendChild(gm);
+  });
+  { // конец рельсов: чугунка-экспресс не идёт дальше Нижнего
+    const nn=document.createElement('div');
+    nn.style.cssText=`position:absolute;left:${100*NN/FINISH}%;top:-5px;transform:translateX(-50%);font-size:9px;font-weight:800;color:var(--ink2);pointer-events:none`;
+    nn.textContent='🚂|'; nn.title='Нижний — конец рельсов: чугунка дальше не идёт';
+    track.appendChild(nn);
+  }
+  G.players.forEach(p=>{
+    const t=document.createElement('div'); t.className='token p'+p.id;
+    t.style.left = (100*p.pos/FINISH)+'%'; t.textContent = p.id+1;
+    if(p.block) t.innerHTML += '<span class="blk">⛔</span>';
+    track.appendChild(t);
+  });
+  // player cards
+  const pc = el('players'); pc.innerHTML='';
+  G.players.forEach(p=>{
+    const inR = G.players.filter(o=>o.id!==p.id && !o.finished && canAttack(p,o)).map(o=>NAMES[o.id]);
+    const card=document.createElement('div');
+    card.className='pcard p'+p.id + (G.cur && G.cur.id===p.id && !G.over ? ' active':'');
+    const reach = p.finished ? '' : (inR.length ? `<span class="chip reach">достаёт: ${inR.join(', ')}</span>` : '<span class="chip safe">никого не достаёт</span>');
+    card.innerHTML = `<div class="pname"><span class="dot"></span>${NAMES[p.id]}${isBot(p)?' 🤖':''}</div>
+      <div class="row">
+        <span class="stat">вёрсты <b>${p.pos}</b> / ${FINISH}</span>
+        <span class="stat">этап <b>${duelZoneIdx(p.pos)+1}</b>${GATES.includes(p.pos)?' ⛩ на заставе':''}</span>
+        <span class="stat">рука <b>${p.hand.length}</b></span>
+        ${p.block ? `<span class="chip blk">⛔ блок: ${p.block.n}</span>`:''}
+        ${p.shield ? '<span class="chip safe">🂠 заслон в рукаве</span>':''}
+        ${p.shs.aces+p.shs.bluffs>0 ? `<span class="chip">вскрыто: тузов ${p.shs.aces} · блефов ${p.shs.bluffs}</span>`:''}
+        ${p.finished ? '<span class="chip reach">🏁 финишировал</span>' : reach}
+      </div>
+      <div class="row" style="color:var(--ink2);font-size:11px">${p.active ? 'на ходу: '+p.active.n : (p.pos>0?'пеший':'старт')}</div>`;
+    pc.appendChild(card);
+  });
+  renderTurn();
+}
+
+function cardKindLabel(c){ return c.cat==='transport'?(TICON[c.id]?TICON[c.id]+' ':'')+'транспорт':c.cat==='napast'?(c.blocks?'напасть · блок':'напасть · укол'):c.cat==='sredstvo'?'средство':'козырь'; }
+// «Паспорт карты»: строка этапов ①–⑤ + строка сезонов З·В·Л·О; рамка = где ты / нынешний сезон.
+function pipsHTML(c, p){
+  const zv = zonesFor(c), curZ = duelZoneIdx(p.pos), s = season();
+  const z = zv.map((v,i)=>`<b class="${v?'on':''}${i===curZ?' cur':''}" title="этап ${i+1}: ${ZONES[i].n.replace(/^Зона \d+\.?\s*/,'')}${v?'':' — не ходит'}">${i+1}</b>`).join('');
+  const se = SEASONS.map((x,i)=>`<b class="${c.sea&&c.sea.includes(x)?'on':''}${x===s?' cur':''}" title="${x}${c.sea&&c.sea.includes(x)?'':' — не годен'}">${SLET[i]}</b>`).join('');
+  return `<span class="pips z">${z}</span><span class="pips s">${se}</span>`;
+}
+function cardDetail(c, p){
+  const s=season();
+  if(c.cat==='transport'){
+    const m=duelLanding(c,p.pos,s); const storm=m.ok && stormHere(p.pos,s);
+    const gain = m.ok ? m.landing - p.pos : eVerst(c); // реальный ход (капается у Нижнего/заставой/штормом), не сырое verstValue×9
+    let note='';
+    if(m.ok){
+      if(c.id==='chugunka-poezd' && m.landing===NN) note=' · рельсы до Нижнего';
+      else if(GATES.includes(m.landing) && p.pos+eVerst(c)>m.landing) note=' · упрёшься в заставу ⛩';
+      else if(ZEND.includes(m.landing) && p.pos+eVerst(c)>m.landing) note=' · дальше эта масть не ходит — встанешь на границе';
+      if(storm) note+=' · шторм ⛈½';
+    }
+    const now = m.ok && !p.block
+      ? ` <b style="color:var(--green)">→ ${m.landing}</b>${note}`
+      : ` <span style="color:var(--bad)">${p.block?'(ты под блоком)':'(здесь/сейчас не ходит)'}</span>`;
+    return `${pipsHTML(c, p)}<br><span class="v">+${gain}</span> вёрст${now}`;
+  }
+  if(c.cat==='napast'){
+    const tgt = c.id==='napast-soshla-s-relsov' ? ' · цель на дорожном/ж-д ходу 🐴🔔🚂'
+              : c.id==='napast-padezh-vyuchnyh' ? ' · цель на вьючном ходу 🦌' : '';
+    return c.blocks
+      ? `⛔ стоп сопернику: снимет любым средством; пока стоит — бредёт пешком (у заставы/на море — намертво)${tgt}`
+      : `↩ укол: соперник −${Math.round(15*VM)} вёрст, но не глубже начала его этапа · разовый${tgt}`;
+  }
+  if(c.cat==='sredstvo') return '✚ снимает ЛЮБОЙ твой стоп · стоит хода';
+  if(c.cat==='kozyr') return `★ в рукав (заслон) — туз: отбивает любую напасть, рывок +${Math.round((c.surge??10)*VM)}, рикошет, иммунитет до тика · заслон живёт до конца ЭТАПА (сгорает на границе) · с руки: лишь снять свой стоп «${(CARD[c.prot]||{}).n||''}»`;
+  return '';
+}
+
+const PCOLOR = ['var(--red)','var(--indigo)','var(--green)','var(--ochre)'];
+function renderTurn(){
+  const p=G.cur;
+  if(G.over){ el('turntitle').textContent='Партия окончена'; el('turnhint').textContent=''; el('hand').innerHTML=''; el('actionbar').innerHTML=''; renderLog(); return; }
+  el('turntitle').innerHTML = `<span class="dot" style="background:${PCOLOR[p.id]||'var(--ink)'}"></span>Ход: ${NAMES[p.id]}`;
+  if(G.phase==='bot'){
+    // ход бота: показываем ТВОЮ руку приглушённо — планируй следующий ход
+    el('turnhint').textContent = `${NAMES[p.id]} думает…`;
+    const me = G.players[0];
+    const hd=el('hand'); hd.innerHTML='';
+    me.hand.forEach(c=>{
+      const b=document.createElement('button'); b.className='card k-'+c.cat+' dis'; b.disabled=true;
+      b.innerHTML = `<div class="kind">${cardKindLabel(c)}</div><div class="nm">${c.n}</div><div class="det">${cardDetail(c, me)}</div>`;
+      if(c.cap) b.title = c.cap;
+      hd.appendChild(b);
+    });
+    el('actionbar').innerHTML='';
+    renderLog(); return;
+  }
+  if(G.phase==='discard'){
+    el('turnhint').textContent = G.pendingWalk ? 'Ты пошёл пешком. Сбрось 1 карту (рука держит 7).' : 'Пас. Сбрось 1 карту — и добор в начале следующего хода.';
+  } else if(G.phase==='multidiscard'){
+    el('turnhint').textContent = 'Сброс: отметь 1–7 карт и подтверди — доберёшь до 7 свежих. Стоит хода (не двигаешься).';
+  } else if(p.block){
+    el('turnhint').textContent = 'Ты под блоком — транспорт не идёт. Бреди пешком (у заставы и на море — стоишь), сними блок средством/козырём, ударь, спрячь в рукав, сбрось или пасуй.';
+  } else {
+    el('turnhint').textContent = 'Одно действие: ехать (транспорт/пешком), атаковать, лечиться, спрятать карту в рукав — или сбросить карты.';
+  }
+  // hand
+  const hd=el('hand'); hd.innerHTML='';
+  p.hand.forEach((c,idx)=>{
+    const marked = G.phase==='multidiscard' && G.discardSel && G.discardSel.has(idx);
+    const b=document.createElement('button'); b.className='card k-'+c.cat + (G.sel===idx?' sel':'') + (marked?' dmark':'') + (idx===p._freshIdx?' fresh':'');
+    b.innerHTML = `<div class="kind">${cardKindLabel(c)}</div><div class="nm">${c.n}</div><div class="det">${cardDetail(c, p)}</div>`;
+    if(c.cap) b.title = c.cap; // раёшный стих — в тултипе, правило — на карте
+    b.onclick = ()=>{
+      if(G.phase==='discard') actDiscard(c);
+      else if(G.phase==='multidiscard') toggleDiscard(idx);
+      else { G.sel = (G.sel===idx?null:idx); render(); }
+    };
+    hd.appendChild(b);
+  });
+  // action bar
+  const ab=el('actionbar'); ab.innerHTML='';
+  if(G.phase==='discard'){ const d=document.createElement('span'); d.className='why'; d.style.color='var(--ink2)'; d.textContent='↑ кликни карту в руке, чтобы сбросить'; ab.appendChild(d); renderLog(); return; }
+  if(G.phase==='multidiscard'){
+    const k=G.discardSel?G.discardSel.size:0;
+    addBtn(ab, `Сбросить выбранные (${k})`, 'primary', k>=1, ()=>applyMultiDiscard(), k===0?'отметь хотя бы 1 карту':'');
+    addBtn(ab, 'Отмена', 'ghost', true, ()=>{ G.phase='choose'; G.discardSel=null; render(); }, '');
+    renderLog(); return;
+  }
+  const s=season();
+  const sel = G.sel!=null ? p.hand[G.sel] : null;
+  if(sel){
+    if(sel.cat==='transport'){
+      const m=duelLanding(sel,p.pos,s); const g=m.ok?m.landing-p.pos:eVerst(sel);
+      addBtn(ab, `Ехать «${sel.n}» +${g}${m.ok&&stormHere(p.pos,s)?' ⛈':''}`, 'primary', m.ok && !p.block, ()=>actMove(sel),
+        p.block?'ты заблокирован':(!m.ok?'транспорт не годен для этого этапа/сезона':''));
+    } else if(sel.cat==='napast'){
+      const rivals = G.players.filter(o=>o.id!==p.id && !o.finished);
+      const targets = rivals.filter(o=>canAttack(p,o) && napastApplicable(sel,o));
+      if(targets.length){
+        targets.forEach(t2=> addBtn(ab, `Швырнуть в ${NAMES[t2.id]}`, 'primary', true, ()=>actAttack(sel, t2), ''));
+      } else {
+        const why = !rivals.length ? 'все финишировали'
+          : rivals.some(o=>canAttack(p,o)) ? (sel.blocks ? 'на досягаемых уже блок' : 'не применимо к их транспорту')
+          : 'все оторвались в другой этап';
+        addBtn(ab, 'Швырнуть', 'primary', false, null, why);
+      }
+    } else if(sel.cat==='sredstvo'){
+      addBtn(ab, 'Снять свой блок', 'primary', !!p.block, ()=>actCure(sel), p.block?'':'блока нет — нечего снимать');
+    } else { // kozyr
+      if(p.block && sel.prot===p.block.id){
+        addBtn(ab, `Снять стоп козырём +${surgeLanding(p.pos, sel)-p.pos}`, 'primary', true, ()=>actCure(sel), '');
+      } else {
+        const sp=document.createElement('span'); sp.className='why'; sp.style.color='var(--ink2)';
+        sp.textContent = 'Из руки козырь не срабатывает — спрячь его в рукав (заслон), и он вскроется контрударом при первой атаке.';
+        ab.appendChild(sp);
+      }
+    }
+    // «Туз в рукаве»: спрятать можно ЛЮБУЮ выбранную карту (козырь — туз, прочее — блеф)
+    addBtn(ab, sel.cat==='kozyr' ? 'В рукав (туз)' : 'В рукав (блеф?)', 'ghost', !p.shield, ()=>actShield(sel),
+      p.shield ? 'заслон уже стоит — он одноразовый' : '');
+  }
+  // always-available
+  const atSea = zoneIdx(p.pos)===SEA;
+  const wLand = atSea ? p.pos : walkLanding(p.pos, s);
+  const canWalk = wLand > p.pos; // под блоком пеший разрешён (шлагбаум); у заставы/на море — нет
+  const walkWhy = atSea ? 'по морю пешком нельзя — нужен транспорт' : 'через заставу пешком не пройти — нужен транспорт по ту сторону';
+  addBtn(ab, `Пешком +${canWalk ? wLand-p.pos : seasonalWalk(s)}${s==='лето'?'':' (сезон)'}${p.block&&canWalk?' · под блоком':''}`, 'ghost', canWalk, ()=>actWalk(), canWalk?'':walkWhy);
+  addBtn(ab, 'Сброс карт ▾', 'ghost', true, ()=>startMultiDiscard(), '');
+  addBtn(ab, 'Пас', 'ghost', true, ()=>actPass(), '');
+  renderLog();
+}
+function addBtn(bar, label, cls, enabled, fn, why){
+  const b=document.createElement('button'); b.className='act '+cls; b.textContent=label; b.disabled=!enabled;
+  if(enabled) b.onclick=fn; bar.appendChild(b);
+  if(!enabled && why){ const w=document.createElement('span'); w.className='why'; w.textContent=why; bar.appendChild(w); }
+}
+function renderLog(){
+  const ul=el('log'); ul.innerHTML='';
+  G.log.slice(-40).forEach(l=>{ const li=document.createElement('li'); if(l.cls) li.className=l.cls; li.textContent=l.msg; ul.appendChild(li); });
+}
+
+// ─── overlays ───
+function showPass(p){
+  const ov=el('passOverlay'); ov.className='overlay show p'+p.id;
+  el('passDot').textContent=p.id+1; el('passTitle').textContent='Передай устройство '+NAMES[p.id];
+  el('passSub').textContent='Чтобы соперник не видел твою руку. Нажми, когда устройство у тебя.';
+}
+el('passReady').onclick=()=>{ el('passOverlay').className='overlay'; G.phase = G.cur.block ? 'choose':'choose'; render(); };
+function showWin(){
+  const ov=el('winOverlay'); ov.className='overlay show p'+G.winner.id;
+  el('winTitle').textContent='🏁 '+NAMES[G.winner.id]+' доставил депешу!';
+  el('winSub').textContent=`Ситка взята за ${G.round} раундов. Депеша важнее гонца.`;
+}
+function toast(big, small){
+  const t=el('toast'); t.innerHTML = big + (small?`<small>${small}</small>`:''); t.classList.remove('show'); void t.offsetWidth; t.classList.add('show');
+}
+el('restart').onclick=()=>{ newGame(); };
+el('winRestart').onclick=()=>{ el('winOverlay').className='overlay'; newGame(); };
+
+// ─── панель настройки: число ботов и стиль каждого (для быстрого тестирования) ───
+const STYLE_OPTIONS = Object.entries(BOT_STYLES).map(([v,l])=>`<option value="${v}">${l}</option>`).join('');
+function renderSetup(){
+  const n = Math.max(0, Math.min(3, +el('cfgBots').value || 0));
+  const span = el('botStyles'); span.innerHTML='';
+  for(let i=0;i<n;i++){
+    const lab=document.createElement('label'); lab.innerHTML=`бот ${i+2}:`;
+    const sel=document.createElement('select'); sel.innerHTML=STYLE_OPTIONS;
+    sel.value = CFG.styles[i] || 'duelist';
+    sel.onchange = ()=>{ CFG.styles[i]=sel.value; };
+    lab.appendChild(sel); span.appendChild(lab);
+  }
+}
+el('cfgBots').onchange = ()=>{ CFG.bots = +el('cfgBots').value || 0; renderSetup(); };
+el('newgame2').onclick = ()=>newGame();
+renderSetup();
+
+newGame();
+</script>
+
+</body>
+</html>
