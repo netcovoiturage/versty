@@ -948,9 +948,15 @@ function toast(big, small){
   const t=el('toast'); t.innerHTML = big + (small?`<small>${small}</small>`:''); t.classList.remove('show'); void t.offsetWidth; t.classList.add('show');
 }
 el('restart').onclick=()=>{ newGame(); };
+// правила: при первом визите открываются сами; «прочитано» запоминаем при закрытии
+const RULES_SEEN = 'versty-rules-seen';
+const lsGet = k => { try { return localStorage.getItem(k); } catch(e){ return null; } };
+const lsSet = (k,v) => { try { localStorage.setItem(k,v); } catch(e){} };
+function closeRules(){ el('rulesOverlay').className='overlay'; lsSet(RULES_SEEN,'1'); }
 el('btnRules').onclick=()=>{ el('rulesOverlay').className='overlay show'; };
-el('rulesClose').onclick=()=>{ el('rulesOverlay').className='overlay'; };
-el('rulesOverlay').onclick=(e)=>{ if(e.target===el('rulesOverlay')) el('rulesOverlay').className='overlay'; };
+el('rulesClose').onclick=closeRules;
+el('rulesOverlay').onclick=(e)=>{ if(e.target===el('rulesOverlay')) closeRules(); };
+if(!lsGet(RULES_SEEN)) el('rulesOverlay').className='overlay show';
 el('winRestart').onclick=()=>{ el('winOverlay').className='overlay'; newGame(); };
 
 // ─── панель настройки: число ботов и стиль каждого (для быстрого тестирования) ───
