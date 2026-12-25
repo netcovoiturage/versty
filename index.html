@@ -3,228 +3,242 @@
 <head>
 <meta charset="utf-8">
 <title>Вёрсты — Дуэль</title>
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="Hotseat-прототип карточной дуэли «Вёрсты»: гонка-доставка депеши Петербург → Ситка для двух игроков.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Прототип карточной дуэли «Вёрсты»: гонка-доставка депеши Петербург → Ситка.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amatic+SC:wght@700&family=Playfair+Display:wght@700;900&family=PT+Sans:wght@400;700&display=swap" rel="stylesheet">
 
 <style>
+  /* Визуальный язык — от исходных карт «Вёрст» (images/): состаренный пергамент, толстая тёмная
+     рамка в цвет масти (чёрная — вёрсты/транспорт, красная — напасть, зелёная — средство,
+     синяя — козырь), узкий «ярмарочный» шрифт названий, дидона в цифрах, полосатый верстовой столб. */
   :root {
-    --paper: #e7dcc1; --paper2: #dccdab; --panel: #efe7d2;
-    --ink: #2a2017; --ink2: #6d5c43; --hair: #b9a47e;
-    --red: #b23a26; --redink: #7e2417;
-    --indigo: #2c3e69; --indigoink: #1d2b4e;
-    --ochre: #c2912f; --green: #46715a;
-    --good: #46715a; --warn: #c2912f; --bad: #b23a26;
-    --disp: Georgia, "Times New Roman", "PT Serif", serif;
-    --ui: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-    --r: 3px;
+    --paper: #ecdcb4; --paper2: #dcc591; --paper3: #f4e9cb;
+    --ink: #2b2118; --ink2: #6a573c; --hair: #b79e6c;
+    --c-transport: #1f1b17; --c-napast: #7a1a14; --c-sredstvo: #1f4d2c; --c-kozyr: #2a2166;
+    --red: #a8321f; --redink: #7a1a14; --indigo: #2a2166; --green: #1f4d2c; --ochre: #b8862b;
+    --good: #1f4d2c; --bad: #a8321f;
+    --disp: "Amatic SC", "Arial Narrow", "Roboto Condensed", Georgia, serif;
+    --num: "Playfair Display", Georgia, "Times New Roman", serif;
+    --ui: "PT Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --r: 6px;
+    --noise: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='260' height='260'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .36  0 0 0 0 .25  0 0 0 0 .1  0 0 0 .11 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
   }
   * { box-sizing: border-box; }
-  body {
-    margin: 0; background: var(--paper);
-    background-image:
-      radial-gradient(circle at 20% 30%, rgba(0,0,0,.025) 0 1px, transparent 1px),
-      radial-gradient(circle at 70% 60%, rgba(0,0,0,.02) 0 1px, transparent 1px);
-    background-size: 7px 7px, 11px 11px;
-    color: var(--ink); font-family: var(--ui); line-height: 1.45;
-    -webkit-text-size-adjust: 100%;
-  }
-  .wrap { max-width: 1000px; margin: 0 auto; padding: 14px 16px 40px; }
+  body { margin: 0; color: var(--ink); font-family: var(--ui); font-size: 15px; line-height: 1.4;
+    background: var(--noise), radial-gradient(ellipse at 50% 0%, #f1e3bd 0%, #e3cf9f 55%, #cdb47f 100%) fixed;
+    background-color: var(--paper2); -webkit-text-size-adjust: 100%; }
+  .wrap { max-width: 1020px; margin: 0 auto; padding: 12px 16px 40px; }
+  button, select { font: inherit; color: inherit; touch-action: manipulation; }
 
-  /* header картуш */
-  header { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: flex-end; justify-content: space-between;
-    border-bottom: 3px solid var(--ink); padding-bottom: 10px; margin-bottom: 14px; }
-  .brand h1 { font-family: var(--disp); font-weight: 800; font-size: clamp(26px, 5vw, 40px);
-    letter-spacing: .14em; text-transform: uppercase; margin: 0; line-height: .95; text-wrap: balance; }
-  .brand .sub { font-family: var(--disp); font-style: italic; color: var(--ink2); font-size: 13px; letter-spacing: .02em; }
-  .meta { display: flex; gap: 14px; align-items: center; }
-  .clock { text-align: center; }
-  .clock .season { font-family: var(--disp); font-weight: 700; text-transform: uppercase; letter-spacing: .08em; font-size: 14px; }
-  .clock .tick { font-size: 11px; color: var(--ink2); font-variant-numeric: tabular-nums; }
-  .wheel { width: 38px; height: 38px; border: 2px solid var(--ink); border-radius: 50%; position: relative; margin: 0 auto 3px;
-    background: var(--panel); }
-  .wheel i { position: absolute; inset: 0; }
-  .wheel i b { position: absolute; width: 7px; height: 7px; border-radius: 50%; background: var(--hair); }
-  .wheel i b.on { background: var(--red); box-shadow: 0 0 0 2px rgba(178,58,38,.25); }
-  .wheel i b:nth-child(1){ top:2px; left:50%; transform:translateX(-50%);} /* зима */
-  .wheel i b:nth-child(2){ top:50%; right:2px; transform:translateY(-50%);} /* весна */
-  .wheel i b:nth-child(3){ bottom:2px; left:50%; transform:translateX(-50%);} /* лето */
-  .wheel i b:nth-child(4){ top:50%; left:2px; transform:translateY(-50%);} /* осень */
+  header { display: flex; gap: 10px 16px; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .brand h1 { font-family: var(--disp); font-weight: 700; font-size: clamp(40px, 9vw, 60px); letter-spacing: .06em; margin: 0; line-height: .9; }
+  .brand .sub { color: var(--ink2); font-size: 13px; font-style: italic; }
+  .hbtns { display: flex; gap: 8px; flex-shrink: 0; }
+  .hbtn { cursor: pointer; border: 2px solid var(--ink); border-radius: var(--r); background: var(--paper3); padding: 8px 13px;
+    font-weight: 700; font-size: 14px; box-shadow: 2px 2px 0 var(--ink); white-space: nowrap; }
+  .hbtn.primary { background: var(--ochre); }
+  .hbtn:active { transform: translate(1px,1px); box-shadow: 1px 1px 0 var(--ink); }
 
-  /* corridor */
-  .corridor { position: relative; border: 3px solid var(--ink); background: var(--panel); border-radius: var(--r);
-    padding: 12px 10px 26px; margin-bottom: 14px; }
-  /* маршрут крупно: откуда и куда */
-  .route { text-align: center; font-family: var(--disp); font-weight: 800; text-transform: uppercase;
-    letter-spacing: .08em; font-size: clamp(13px, 2.6vw, 17px); margin-bottom: 8px; }
-  .route .arr { color: var(--red); }
-  .route .fin { color: var(--redink); }
-  /* названия этапов — НАД треком, условные значки — под ним */
-  .znames { display: flex; margin-bottom: 12px; }
-  .znames div { text-align: center; font-size: 9.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .02em;
-    color: var(--ink2); padding: 0 2px; line-height: 1.15; white-space: nowrap; overflow: hidden; }
-  .track { position: relative; height: 26px; display: flex; border: 2px solid var(--ink); border-radius: 2px; overflow: hidden; }
-  .zone { position: relative; border-right: 1.5px solid rgba(42,32,23,.5); display: flex; align-items: center; justify-content: center; }
+  .panel { border: 3px solid var(--ink); border-radius: var(--r); background: var(--noise), var(--paper3); padding: 10px 12px 12px; margin-bottom: 12px; }
+  .phead { display: flex; align-items: baseline; gap: 10px; margin-bottom: 8px; }
+  .phead h2 { font-family: var(--disp); font-weight: 700; font-size: 30px; letter-spacing: .05em; margin: 0; line-height: 1; display: flex; align-items: center; gap: 8px; }
+  .phead .aside { color: var(--ink2); font-size: 13px; flex: 1; }
+  .q { cursor: pointer; margin-left: auto; flex-shrink: 0; width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--ink2);
+    background: transparent; color: var(--ink2); font-weight: 700; font-size: 15px; align-self: center; }
+  .q:hover { background: var(--ochre); color: var(--ink); border-color: var(--ink); }
+
+  /* сезон: четыре сегмента, нынешний залит */
+  .seasonbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 8px 12px; }
+  .sb-seg { display: flex; border: 2px solid var(--ink); border-radius: var(--r); overflow: hidden; }
+  .sb-seg span { padding: 4px 10px; font-size: 13px; color: var(--ink2); border-right: 1.5px solid var(--hair); white-space: nowrap; }
+  .sb-seg span:last-child { border-right: none; }
+  .sb-seg span.on { background: var(--ink); color: var(--paper3); font-weight: 700; }
+  .sb-seg span.next { background: rgba(184,134,43,.3); color: var(--ink); }
+  .sb-txt { font-size: 13.5px; flex: 1; min-width: 200px; }
+  .sb-txt b { font-family: var(--num); font-size: 17px; color: var(--redink); }
+
+  /* путь */
+  .znames { display: flex; margin-bottom: 4px; }
+  .znames div { text-align: center; font-size: 11.5px; font-weight: 700; color: var(--ink2); padding: 0 3px; line-height: 1.15; overflow: hidden; }
+  .znames div.cur { color: var(--redink); }
+  .znames small { display: block; font-weight: 400; }
+  .trackwrap { padding: 12px 15px; }
+  .track { position: relative; height: 46px; display: flex; border: 3px solid var(--ink); border-radius: 4px; background: var(--paper); }
+  .zone { position: relative; border-right: 2px solid rgba(43,33,24,.45); display: flex; align-items: center; justify-content: center; overflow: hidden; }
   .zone:last-child { border-right: none; }
-  .zone span { font-size: 9px; color: rgba(42,32,23,.6); font-weight: 700; text-transform: uppercase; letter-spacing: .03em; white-space: nowrap; overflow: hidden; }
-  .token { position: absolute; width: 26px; height: 26px; border-radius: 50%; border: 2.5px solid var(--ink);
-    display: flex; align-items: center; justify-content: center; font-weight: 800; font-family: var(--disp); color: #fff;
-    transition: left .5s cubic-bezier(.4,1.3,.5,1); transform: translateX(-50%); font-size: 13px; z-index: 3; }
+  .zone b { font-family: var(--num); font-weight: 900; font-size: 26px; color: rgba(43,33,24,.22); }
+  .zone.cur { background: rgba(184,134,43,.28); }
+  .zone.cur b { color: rgba(43,33,24,.5); }
+  .zone.okzone { box-shadow: inset 0 0 0 4px var(--green); }
+  .zone.okzone.off { box-shadow: inset 0 0 0 4px rgba(31,77,44,.3); }
+  /* застава — полосатый верстовой столб поперёк пути */
+  .gate { position: absolute; top: -9px; bottom: -9px; width: 9px; transform: translateX(-50%); z-index: 2; border: 1.5px solid var(--ink); border-radius: 2px;
+    background: repeating-linear-gradient(135deg, var(--ink) 0 5px, var(--paper3) 5px 10px); }
+  .rail { position: absolute; top: 0; bottom: 0; width: 0; border-left: 2.5px dotted var(--ink2); z-index: 1; }
+  .token { position: absolute; width: 30px; height: 30px; border-radius: 50%; border: 2.5px solid var(--ink); box-shadow: 1px 2px 0 rgba(0,0,0,.35);
+    display: flex; align-items: center; justify-content: center; font-family: var(--num); font-weight: 900; color: #fff; font-size: 15px; z-index: 3;
+    transition: left .5s cubic-bezier(.4,1.3,.5,1); transform: translateX(-50%); }
   @media (prefers-reduced-motion: reduce){ .token { transition: none; } }
-  .token.p0 { background: var(--red); top: 0; }
-  .token.p1 { background: var(--indigo); bottom: 0; }
-  .token.p2 { background: var(--green); top: -10px; }
-  .token.p3 { background: var(--ochre); bottom: -10px; }
-  .token .blk { position: absolute; top: -10px; font-size: 11px; }
-  .zlabels { display: flex; margin-top: 5px; }
-  .zlabels div { text-align: center; font-size: 9.5px; color: var(--ink2); padding: 0 2px; line-height: 1.15; }
+  .token.p0 { background: var(--red); top: -13px; } .token.p1 { background: var(--indigo); bottom: -13px; }
+  .token.p2 { background: var(--green); top: -20px; } .token.p3 { background: var(--ochre); bottom: -20px; }
+  .token .blk { position: absolute; top: -9px; right: -9px; font-size: 13px; }
+  .tlegend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12px; color: var(--ink2); margin-top: 2px; }
+  .tlegend i { display: inline-block; vertical-align: -3px; margin-right: 5px; }
+  .tlegend .lg-gate { width: 8px; height: 16px; border: 1.5px solid var(--ink); background: repeating-linear-gradient(135deg, var(--ink) 0 4px, var(--paper3) 4px 8px); }
+  .tlegend .lg-rail { width: 0; height: 16px; border-left: 2.5px dotted var(--ink2); }
+  .tlegend .lg-tok { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--ink); background: var(--red); }
 
-  /* players status */
-  .players { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; margin-bottom: 14px; }
-  .pcard { border: 2.5px solid var(--ink); border-radius: var(--r); background: var(--panel); padding: 9px 11px; position: relative; }
-  .pcard.p0 { border-color: var(--redink); } .pcard.p1 { border-color: var(--indigoink); }
-  .pcard.p2 { border-color: var(--green); } .pcard.p3 { border-color: #8a6a1d; }
+  /* «где я и что тут ходит» */
+  .here { margin-top: 10px; border-top: 1.5px dashed var(--hair); padding-top: 9px; display: grid; gap: 7px; }
+  .here .h1 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; font-size: 14.5px; }
+  .here .big { font-size: 14.5px; } .here .big b { font-family: var(--num); font-weight: 900; font-size: 24px; color: var(--redink); line-height: 1; }
+  .here .lbl { color: var(--ink2); font-size: 12.5px; margin-right: 2px; }
+  .rides { display: flex; flex-wrap: wrap; gap: 5px 6px; align-items: center; }
+  .ride { display: inline-flex; align-items: center; gap: 5px; border: 1.5px solid var(--ink); border-radius: 20px; padding: 2px 10px 2px 6px; background: var(--paper); font-size: 13px; font-weight: 700; }
+  .ride .ic { font-size: 19px; line-height: 1.1; }
+  .ride.off { border-style: dashed; border-color: var(--hair); color: var(--ink2); font-weight: 400; background: transparent; }
+  .ride.off .ic { filter: grayscale(1); opacity: .55; }
+  .ride.have { box-shadow: inset 0 0 0 2px var(--green); }
+  .here .ahead { font-size: 13px; color: var(--ink); }
+  .here .ahead .nx { white-space: nowrap; margin-right: 9px; }
+
+  /* игроки */
+  .players { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; margin-bottom: 12px; }
+  .pcard { border: 3px solid var(--ink); border-radius: var(--r); background: var(--noise), var(--paper3); padding: 8px 11px; }
   .pcard.active { box-shadow: 4px 4px 0 var(--ink); }
-  .pcard .pname { font-family: var(--disp); font-weight: 800; text-transform: uppercase; letter-spacing: .06em; font-size: 14px; display: flex; align-items: center; gap: 7px; }
-  .dot { width: 13px; height: 13px; border-radius: 50%; border: 2px solid var(--ink); display: inline-block; }
-  .p0 .dot { background: var(--red); } .p1 .dot { background: var(--indigo); }
-  .p2 .dot { background: var(--green); } .p3 .dot { background: var(--ochre); }
+  .pcard .pname { font-family: var(--disp); font-weight: 700; font-size: 26px; line-height: 1; display: flex; align-items: center; gap: 8px; }
+  .tok { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--ink); display: inline-flex; align-items: center; justify-content: center;
+    font-family: var(--num); font-weight: 900; font-size: 12px; color: #fff; flex-shrink: 0; }
+  .p0 .tok, .tok.p0 { background: var(--red); } .p1 .tok, .tok.p1 { background: var(--indigo); }
+  .p2 .tok, .tok.p2 { background: var(--green); } .p3 .tok, .tok.p3 { background: var(--ochre); }
+  .pcard .prow { font-size: 13.5px; margin-top: 4px; }
+  .pcard .prow b { font-family: var(--num); font-size: 17px; }
+  .pcard .prow b.left { color: var(--redink); }
+  .chips { display: flex; flex-wrap: wrap; gap: 4px 6px; margin-top: 6px; }
+  .chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 9px; border-radius: 12px; font-size: 12px; font-weight: 700; border: 1.5px solid var(--ink); background: var(--paper); }
+  .chip.blk { background: var(--c-napast); color: #fff; border-color: var(--c-napast); }
+  .chip.reach { background: var(--c-sredstvo); color: #fff; border-color: var(--c-sredstvo); }
+  .chip.safe { background: rgba(184,134,43,.35); }
+  .chip.soft { border-color: var(--hair); color: var(--ink2); font-weight: 400; background: transparent; }
 
-  /* панель настройки партии: против кого играем и стили ботов */
-  .setup { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; margin-bottom: 12px;
-    border: 2px solid var(--ink); border-radius: var(--r); background: var(--panel); padding: 7px 11px; font-size: 12.5px; }
-  .setup label { display: inline-flex; align-items: center; gap: 5px; }
-  .setup select { font: inherit; font-size: 12.5px; background: var(--paper); color: var(--ink);
-    border: 1.5px solid var(--ink); border-radius: var(--r); padding: 2px 4px; }
-  .setup button { font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; border: 2px solid var(--ink);
-    border-radius: var(--r); background: var(--ochre); padding: 3px 12px; box-shadow: 2px 2px 0 var(--ink); }
-  .pcard .row { display: flex; flex-wrap: wrap; gap: 5px 10px; margin-top: 6px; font-size: 12px; }
-  .stat { font-variant-numeric: tabular-nums; }
-  .stat b { font-family: var(--mono); }
-  .chip { display: inline-flex; align-items: center; gap: 4px; padding: 1px 7px; border-radius: 10px; font-size: 11px; font-weight: 700;
-    border: 1.5px solid var(--ink); text-transform: uppercase; letter-spacing: .03em; }
-  .chip.blk { background: var(--bad); color: #fff; border-color: var(--redink); }
-  .chip.reach { background: var(--green); color: #fff; }
-  .chip.safe { background: var(--ochre); color: var(--ink); }
-
-  /* turn panel */
-  .turn { border: 3px solid var(--ink); border-radius: var(--r); background: var(--panel); padding: 12px 13px; }
-  .turn h2 { margin: 0 0 2px; font-family: var(--disp); font-size: 18px; text-transform: uppercase; letter-spacing: .06em; display: flex; align-items: center; gap: 8px; }
-  .turn .hint { font-size: 12.5px; color: var(--ink2); margin-bottom: 10px; }
-  .hand { display: flex; flex-wrap: wrap; gap: 8px; }
-  .card { width: 124px; border: 2px solid var(--ink); border-radius: var(--r); background: var(--paper); padding: 7px 8px 8px; cursor: pointer;
-    position: relative; transition: transform .12s, box-shadow .12s; text-align: left; font: inherit; color: inherit; }
-  .card:hover { transform: translateY(-2px); }
+  /* ход */
+  .turn .advice { display: flex; gap: 8px; align-items: flex-start; background: rgba(184,134,43,.22); border-left: 5px solid var(--ochre);
+    padding: 7px 10px; border-radius: 3px; font-size: 14.5px; margin-bottom: 10px; }
+  .turn .advice:empty { display: none; }
+  .turn .hint { font-size: 13px; color: var(--ink2); margin-bottom: 8px; }
+  .turn .hint:empty { display: none; }
+  .hand { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 9px; }
+  .card { position: relative; cursor: pointer; text-align: center; padding: 6px 6px 8px; min-height: 172px; display: flex; flex-direction: column; align-items: center;
+    border: 5px solid var(--cc, var(--ink)); border-radius: 9px; background: var(--noise), radial-gradient(ellipse at 50% 35%, #f6ecd0 0%, #ead8ac 100%);
+    box-shadow: 0 1px 0 rgba(0,0,0,.25); transition: transform .12s, box-shadow .12s; }
+  .k-transport { --cc: var(--c-transport); } .k-napast { --cc: var(--c-napast); } .k-sredstvo { --cc: var(--c-sredstvo); } .k-kozyr { --cc: var(--c-kozyr); }
+  .card:hover { transform: translateY(-3px); }
   .card:focus-visible { outline: 3px solid var(--ochre); outline-offset: 2px; }
-  .card.sel { box-shadow: 4px 4px 0 var(--ink); transform: translateY(-2px); }
-  .card.dmark { outline: 3px solid var(--bad); outline-offset: 1px; background: rgba(178,58,38,.10); }
-  .card.fresh::after { content: "новая"; position: absolute; top: -8px; right: 6px; background: var(--ochre); color: var(--ink);
-    font-size: 9px; font-weight: 800; padding: 1px 5px; border: 1.5px solid var(--ink); border-radius: 8px; text-transform: uppercase; }
-  .card .kind { font-size: 9.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; }
-  .card .nm { font-family: var(--disp); font-weight: 700; font-size: 13px; line-height: 1.1; margin: 3px 0; }
-  .card .det { font-size: 10.5px; color: var(--ink2); line-height: 1.25; }
-  .card .v { font-family: var(--mono); font-weight: 700; font-variant-numeric: tabular-nums; }
-  .k-transport { border-left: 6px solid var(--green); }
-  .k-napast { border-left: 6px solid var(--red); }
-  .k-sredstvo { border-left: 6px solid var(--indigo); }
-  .k-kozyr { border-left: 6px solid var(--ochre); }
-  .card.dis { opacity: .5; }
-
-  /* «паспорт карты»: этапы ①–⑤ и сезоны З·В·Л·О — где и когда карта годна */
-  .pips { display: inline-flex; gap: 2px; margin: 3px 6px 1px 0; vertical-align: middle; }
-  .pips b { width: 13px; height: 13px; border: 1px solid var(--hair); border-radius: 2px;
-    font: 700 8.5px/11.5px var(--mono); text-align: center; color: var(--hair); background: transparent; }
-  .pips.z b.on { background: var(--green); border-color: var(--ink); color: #fff; }
-  .pips.s b.on { background: var(--indigo); border-color: var(--ink); color: #fff; }
+  .card.sel { transform: translateY(-6px); box-shadow: 0 0 0 3px var(--ochre), 4px 6px 0 rgba(0,0,0,.35); }
+  .card.dim { filter: saturate(.55); opacity: .62; }
+  .card.dim.sel { opacity: .9; }
+  .card.dmark { box-shadow: 0 0 0 4px var(--bad); opacity: 1; filter: none; }
+  .card.dmark::before { content: "✕ в сброс"; position: absolute; inset: auto 0 40% 0; background: var(--bad); color: #fff; font-weight: 700; font-size: 13px; padding: 2px 0; z-index: 2; }
+  .card.fresh::after { content: "новая"; position: absolute; top: -10px; right: -6px; background: var(--ochre); color: var(--ink);
+    font-size: 10.5px; font-weight: 700; padding: 1px 7px; border: 1.5px solid var(--ink); border-radius: 9px; }
+  .card .kind { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--cc); }
+  .card .art { font-size: 34px; line-height: 1.15; margin-top: 1px; }
+  .card .nm { font-family: var(--disp); font-weight: 700; font-size: 23px; line-height: .95; margin: 1px 0 3px; }
+  .card .big { font-family: var(--num); font-weight: 900; font-size: 24px; line-height: 1; color: var(--cc); }
+  .card .big small { font-family: var(--ui); font-weight: 400; font-size: 11px; color: var(--ink2); }
+  .card .det { font-size: 11.5px; line-height: 1.25; color: var(--ink); margin-top: auto; padding-top: 4px; }
+  .card .det .go { font-weight: 700; color: var(--green); font-size: 13px; }
+  .card .det .no { color: var(--bad); font-weight: 700; }
+  .pips { display: inline-flex; gap: 2px; margin: 4px 2px 0; }
+  .pips b { width: 14px; height: 14px; border: 1px solid var(--hair); border-radius: 2px; font: 700 9.5px/12.5px var(--ui); text-align: center; color: var(--hair); }
+  .pips.z b.on { background: var(--ink); border-color: var(--ink); color: var(--paper3); }
+  .pips.s b.on { background: var(--c-kozyr); border-color: var(--c-kozyr); color: #fff; }
   .pips b.cur { outline: 2px solid var(--ochre); outline-offset: 0; z-index: 1; }
-  .plegend { font-size: 10.5px; color: var(--ink2); margin: 6px 0 0; }
-  .plegend .pips { margin: 0 3px; transform: translateY(2px); }
 
-  /* иконки транспортов в подписях зон: карта-коридор сама говорит, что где ходит */
-  .zlabels .ticons { display: block; font-size: 12px; letter-spacing: 1px; margin-top: 1px; }
-  .zlabels .ticons span.dim { opacity: .28; filter: grayscale(1); }
-  /* подсветка зон под выбранную карту: ярко — поедет сейчас, бледно — зона та, сезон не тот */
-  .zone.okzone { box-shadow: inset 0 0 0 3px var(--green); }
-  .zone.okzone.off { box-shadow: inset 0 0 0 3px rgba(70,113,90,.35); }
-
-  .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; padding-top: 11px; border-top: 1.5px dashed var(--hair); align-items: center; }
-  button.act { font: inherit; font-weight: 700; cursor: pointer; border: 2px solid var(--ink); border-radius: var(--r);
-    padding: 8px 14px; background: var(--ochre); color: var(--ink); text-transform: uppercase; letter-spacing: .03em; font-size: 13px;
-    box-shadow: 2px 2px 0 var(--ink); }
-  button.act:hover { transform: translate(-1px,-1px); box-shadow: 3px 3px 0 var(--ink); }
+  .selinfo { margin-top: 10px; border: 2px solid var(--cc, var(--ink)); border-left-width: 7px; border-radius: 4px; background: var(--paper); padding: 8px 11px; font-size: 14px; }
+  .selinfo:empty { display: none; }
+  .selinfo h4 { margin: 0 0 3px; font-family: var(--disp); font-size: 25px; line-height: 1; }
+  .selinfo .cap { font-style: italic; color: var(--ink2); font-size: 13px; margin-top: 4px; }
+  .selinfo .pl { font-size: 12.5px; color: var(--ink2); margin-top: 4px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; align-items: center; }
+  button.act { font-weight: 700; cursor: pointer; border: 2px solid var(--ink); border-radius: var(--r); padding: 10px 15px; background: var(--paper3);
+    font-size: 14.5px; box-shadow: 2px 2px 0 var(--ink); }
   button.act:active { transform: translate(1px,1px); box-shadow: 1px 1px 0 var(--ink); }
-  button.act:focus-visible { outline: 3px solid var(--indigo); outline-offset: 2px; }
-  button.act.primary { background: var(--red); color: #fff; border-color: var(--redink); }
-  button.act.ghost { background: transparent; box-shadow: none; }
-  button.act:disabled { opacity: .4; cursor: not-allowed; box-shadow: none; transform: none; }
-  .why { font-size: 11.5px; color: var(--bad); align-self: center; }
+  button.act:focus-visible { outline: 3px solid var(--ochre); outline-offset: 2px; }
+  button.act.primary { background: var(--red); color: #fff; border-color: var(--redink); font-size: 16px; padding: 11px 20px; }
+  button.act.ghost { background: transparent; box-shadow: none; border-color: var(--ink2); font-weight: 400; }
+  button.act:disabled { opacity: .45; cursor: not-allowed; box-shadow: none; }
+  .why { font-size: 12.5px; color: var(--bad); }
+  .actsep { flex-basis: 100%; height: 0; border-top: 1.5px dashed var(--hair); margin: 2px 0; }
 
-  .log { margin-top: 14px; border: 2px solid var(--ink); border-radius: var(--r); background: var(--panel); }
-  .log h3 { margin: 0; font-family: var(--disp); font-size: 12px; text-transform: uppercase; letter-spacing: .08em; padding: 7px 11px; border-bottom: 1.5px solid var(--hair); }
-  .log ul { list-style: none; margin: 0; padding: 7px 11px; max-height: 150px; overflow-y: auto; font-size: 12.5px; display: flex; flex-direction: column-reverse; }
-  .log li { padding: 2px 0; border-bottom: 1px dotted rgba(42,32,23,.15); }
-  .log li.cf { color: var(--redink); font-weight: 700; }
-  .log li.tick { color: var(--indigoink); font-style: italic; }
-  .log li.fin { color: var(--green); font-weight: 800; }
+  .log ul { list-style: none; margin: 0; padding: 0; max-height: 170px; overflow-y: auto; font-size: 13.5px; display: flex; flex-direction: column-reverse; }
+  .log li { padding: 3px 0; border-bottom: 1px dotted rgba(43,33,24,.18); }
+  .log li.cf { color: var(--redink); font-weight: 700; } .log li.tick { color: var(--c-kozyr); font-style: italic; } .log li.fin { color: var(--green); font-weight: 700; }
+  .foot { font-size: 12px; color: var(--ink2); text-align: center; }
 
-  /* overlays */
-  .overlay { position: fixed; inset: 0; background: rgba(42,32,23,.93); color: var(--paper); display: none;
-    align-items: center; justify-content: center; z-index: 50; padding: 24px; text-align: center; }
+  /* оверлеи */
+  .overlay { position: fixed; inset: 0; background: rgba(30,22,14,.88); display: none; align-items: center; justify-content: center; z-index: 50; padding: 16px; }
   .overlay.show { display: flex; }
-  .overlay .box { max-width: 440px; }
-  /* правила-справка (селекторы .box.rules — сильнее общих .overlay p/h2, иначе текст бледнеет) */
-  .overlay .box.rules { max-width: 620px; width: 100%; text-align: left; background: var(--paper); color: var(--ink);
-    border: 3px solid var(--ink); border-radius: var(--r); padding: 14px 18px 18px; max-height: 86vh; max-height: 86dvh; overflow-y: auto; }
-  .box.rules h2 { color: var(--ink); font-size: 20px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-  .box.rules h2 button { font: inherit; font-size: 15px; cursor: pointer; background: none; border: 2px solid var(--ink); border-radius: var(--r); padding: 2px 10px; color: var(--ink); }
-  .box.rules h3 { font-family: var(--disp); color: var(--redink); font-size: 13.5px; text-transform: uppercase; letter-spacing: .06em; margin: 14px 0 4px; border-bottom: 1.5px solid var(--hair); padding-bottom: 2px; }
-  .box.rules p { margin: 4px 0 8px; font-size: 13px; color: var(--ink); }
-  .box.rules p b { color: var(--redink); }
-  .btnhelp { font: inherit; font-family: var(--disp); font-weight: 800; font-size: 17px; cursor: pointer; width: 34px; height: 34px;
-    border: 2px solid var(--ink); border-radius: 50%; background: var(--ochre); color: var(--ink); box-shadow: 2px 2px 0 var(--ink); }
-  .overlay h2 { font-family: var(--disp); text-transform: uppercase; letter-spacing: .08em; font-size: clamp(22px,5vw,32px); margin: 0 0 6px; }
-  .overlay p { color: #d8ccae; margin: 0 0 20px; }
-  .overlay .pass-dot { width: 60px; height: 60px; border-radius: 50%; border: 3px solid var(--paper); margin: 0 auto 16px; display: flex; align-items: center; justify-content: center; font-family: var(--disp); font-weight: 800; font-size: 28px; }
+  .overlay .box { max-width: 440px; text-align: center; color: var(--paper3); }
+  .overlay .box h2 { font-family: var(--disp); font-size: clamp(34px, 8vw, 48px); margin: 0 0 6px; line-height: 1; }
+  .overlay .box > p { color: #dccba0; margin: 0 0 18px; }
+  .overlay .box.sheet { max-width: 600px; width: 100%; text-align: left; color: var(--ink); background: var(--noise), var(--paper3);
+    border: 4px solid var(--ink); border-radius: 9px; padding: 14px 18px 18px; max-height: 88vh; max-height: 88dvh; overflow-y: auto; }
+  .box.sheet h2 { color: var(--ink); font-size: 38px; display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .box.sheet h2 button { font-family: var(--ui); font-size: 14px; font-weight: 700; cursor: pointer; background: var(--ochre); border: 2px solid var(--ink); border-radius: var(--r); padding: 7px 14px; box-shadow: 2px 2px 0 var(--ink); }
+  .box.sheet p, .box.sheet li { color: var(--ink); font-size: 14.5px; }
+  .box.sheet p { margin: 4px 0 8px; }
+  .box.sheet b { color: var(--redink); }
+  .steps { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 8px; }
+  .steps li { display: grid; grid-template-columns: 44px 1fr; gap: 10px; align-items: center; border: 2px solid var(--hair); border-radius: var(--r); padding: 7px 10px; background: var(--paper); }
+  .steps .ic { font-size: 28px; text-align: center; line-height: 1; }
+  .steps strong { display: block; font-family: var(--disp); font-size: 25px; line-height: 1; }
+  .sw { display: inline-block; width: 12px; height: 15px; border: 3px solid var(--cc); border-radius: 3px; background: var(--paper3); vertical-align: -3px; margin: 0 2px; }
+  .box.sheet details { border-top: 1.5px solid var(--hair); padding: 3px 0; }
+  .box.sheet details:last-of-type { border-bottom: 1.5px solid var(--hair); }
+  .box.sheet summary { cursor: pointer; font-weight: 700; color: var(--redink); font-size: 15px; padding: 7px 0; }
+  .box.sheet .more { font-size: 12px; color: var(--ink2); margin: 12px 0 4px; text-transform: uppercase; letter-spacing: .06em; font-weight: 700; }
+  .box.sheet ul.pts { margin: 0; padding-left: 20px; } .box.sheet ul.pts li { margin-bottom: 7px; }
+  .setup { display: grid; gap: 10px; margin-bottom: 14px; }
+  .setup label { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 14.5px; }
+  .setup select { font-size: 16px; background: var(--paper); border: 2px solid var(--ink); border-radius: var(--r); padding: 5px 8px; }
+  .pass-dot { width: 64px; height: 64px; border-radius: 50%; border: 3px solid var(--paper3); margin: 0 auto 14px; display: flex; align-items: center; justify-content: center; font-family: var(--num); font-weight: 900; font-size: 28px; color: #fff; }
   .overlay.p0 .pass-dot { background: var(--red); } .overlay.p1 .pass-dot { background: var(--indigo); }
   .overlay.p2 .pass-dot { background: var(--green); } .overlay.p3 .pass-dot { background: var(--ochre); }
-  button.big { font: inherit; font-family: var(--disp); font-weight: 800; text-transform: uppercase; letter-spacing: .06em;
-    cursor: pointer; border: 3px solid var(--paper); background: var(--ochre); color: var(--ink); padding: 13px 26px; border-radius: var(--r); font-size: 17px; }
-  button.big:focus-visible { outline: 3px solid var(--ochre); outline-offset: 3px; }
+  button.big { font-weight: 700; cursor: pointer; border: 3px solid var(--paper3); background: var(--ochre); color: var(--ink); padding: 13px 26px; border-radius: var(--r); font-size: 17px; }
+  .box.sheet button.big { border-color: var(--ink); box-shadow: 3px 3px 0 var(--ink); }
 
-  .toast { position: fixed; left: 50%; top: 22%; transform: translateX(-50%) scale(.7); z-index: 60; opacity: 0;
-    background: var(--red); color: #fff; border: 3px solid var(--redink); border-radius: var(--r); padding: 14px 26px;
-    font-family: var(--disp); font-weight: 800; text-transform: uppercase; letter-spacing: .06em; font-size: 22px; box-shadow: 5px 5px 0 rgba(0,0,0,.4);
-    pointer-events: none; text-align: center; }
+  .toast { position: fixed; left: 50%; top: 22%; transform: translateX(-50%) scale(.7); z-index: 60; opacity: 0; background: var(--c-kozyr); color: #fff;
+    border: 4px solid var(--ink); border-radius: 9px; padding: 12px 26px; font-family: var(--disp); font-weight: 700; font-size: 40px; line-height: 1;
+    box-shadow: 5px 5px 0 rgba(0,0,0,.4); pointer-events: none; text-align: center; }
   .toast.show { animation: pop 1.7s ease forwards; }
   @keyframes pop { 0%{opacity:0;transform:translateX(-50%) scale(.6);} 12%{opacity:1;transform:translateX(-50%) scale(1.05);} 80%{opacity:1;transform:translateX(-50%) scale(1);} 100%{opacity:0;transform:translateX(-50%) scale(1);} }
-  .toast small { display: block; font-family: var(--disp); font-style: italic; font-weight: 400; text-transform: none; letter-spacing: 0; font-size: 13px; margin-top: 4px; }
+  .toast small { display: block; font-family: var(--ui); font-style: italic; font-weight: 400; font-size: 13px; margin-top: 6px; line-height: 1.3; }
   @media (prefers-reduced-motion: reduce){ .toast.show { animation: none; opacity: 1; transform: translateX(-50%) scale(1); } }
-
-  .foot { margin-top: 16px; font-size: 11px; color: var(--ink2); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
-  .foot button { font: inherit; font-size: 11px; background: none; border: 1.5px solid var(--ink2); color: var(--ink2); border-radius: 10px; padding: 2px 10px; cursor: pointer; }
-
-  /* touch: без 300ms-задержки и без зума по даблтапу на игровых элементах */
-  button, select, .card { touch-action: manipulation; }
-  @media (hover: none){ .card:hover { transform: none; } }
+  @media (hover: none){ .card:hover { transform: none; } .card.sel:hover { transform: translateY(-6px); } }
 
   @media (max-width: 560px){
-    .wrap { padding: 10px 8px 32px; }
-    header { gap: 6px 12px; padding-bottom: 8px; margin-bottom: 10px; }
-    .brand .sub { font-size: 11px; }
-    .players { grid-template-columns: 1fr; gap: 8px; }
-    .card { width: calc(50% - 4px); min-height: 44px; }
-    .hand { gap: 6px; }
-    /* кнопки действий — во всю ширину, пальцем не промахнёшься */
-    .actions { gap: 6px; }
-    button.act { flex: 1 1 40%; padding: 12px 8px; font-size: 13px; min-height: 46px; }
-    button.big { padding: 16px 28px; font-size: 18px; }
-    /* select < 16px заставляет iOS зумить страницу при фокусе */
-    .setup select { font-size: 16px; padding: 4px 6px; }
-    .setup button { padding: 8px 14px; min-height: 40px; }
-    .log ul { max-height: 110px; }
-    .zlabels div { font-size: 8.5px; }
-    .znames div { font-size: 8px; }
-    .corridor { padding: 28px 6px 24px; }
+    body { font-size: 14.5px; }
+    .wrap { padding: 8px 8px 32px; }
+    .brand .sub { display: none; }
+    .hbtn { padding: 9px 10px; font-size: 13.5px; }
+    .panel { padding: 8px 9px 10px; margin-bottom: 9px; }
+    .phead h2 { font-size: 27px; }
+    .phead .aside { font-size: 12px; }
+    .znames { display: none; }
+    .trackwrap { padding: 14px 13px 12px; }
+    .sb-seg span { padding: 4px 7px; font-size: 12.5px; }
+    .players { grid-template-columns: 1fr; gap: 7px; margin-bottom: 9px; }
+    .hand { grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .card { padding: 4px 3px 6px; min-height: 158px; border-width: 4px; }
+    .card .art { font-size: 28px; } .card .nm { font-size: 20px; } .card .big { font-size: 21px; }
+    .card .det { font-size: 11px; } .card .kind { font-size: 9.5px; letter-spacing: .02em; }
+    .pips b { width: 12px; height: 13px; font-size: 9px; line-height: 11.5px; }
+    button.act { flex: 1 1 44%; padding: 12px 8px; min-height: 48px; }
+    button.act.primary { flex-basis: 100%; }
+    .log ul { max-height: 130px; }
   }
 </style>
 </head>
@@ -234,55 +248,40 @@
 <div class="wrap">
   <header>
     <div class="brand">
-      <h1>Вёрсты · Дуэль</h1>
-      <div class="sub">депеша: Петербург → Новоархангельск (Ситка)</div>
+      <h1>Вёрсты</h1>
+      <div class="sub">дуэль гонцов: кто первым довезёт депешу из Петербурга в Ситку</div>
     </div>
-    <div class="meta">
-      <button class="btnhelp" id="btnRules" title="Правила">?</button>
-      <div class="clock">
-        <div class="wheel"><i><b></b><b></b><b></b><b></b></i></div>
-        <div class="season" id="season">—</div>
-        <div class="tick" id="tickinfo">раунд — · до тика —</div>
-      </div>
+    <div class="hbtns">
+      <button class="hbtn primary" id="btnRules">Как играть</button>
+      <button class="hbtn" id="btnMenu">Партия</button>
     </div>
   </header>
 
-  <div class="setup" id="setupbar">
-    <label>Соперники:
-      <select id="cfgBots">
-        <option value="1" selected>1 бот</option>
-        <option value="2">2 бота</option>
-        <option value="3">3 бота</option>
-        <option value="0">2-й человек (hotseat)</option>
-      </select>
-    </label>
-    <span id="botStyles"></span>
-    <button id="newgame2">↻ Новая партия</button>
-  </div>
+  <section class="panel seasonbar"><div id="seasonbar" style="display:contents"></div><button class="q" data-hint="season" title="Про сезоны">?</button></section>
 
-  <div class="corridor">
-    <div class="route">Санкт-Петербург <span class="arr">→</span> <span class="fin">⚑ Ситка / Новоархангельск</span></div>
-    <div class="znames" id="znames"></div>
-    <div class="track" id="track"></div>
-    <div class="zlabels" id="zlabels"></div>
-  </div>
+  <section class="panel corridor">
+    <div class="phead"><h2>Путь</h2><span class="aside">Петербург → Ситка · 1066 вёрст · 5 этапов</span><button class="q" data-hint="track" title="Как читать путь">?</button></div>
+    <div class="trackwrap">
+      <div class="znames" id="znames"></div>
+      <div class="track" id="track"></div>
+    </div>
+    <div class="tlegend"><span><i class="lg-gate"></i>застава: с разгона не проехать</span><span><i class="lg-rail"></i>конец рельсов (Нижний)</span><span><i class="lg-tok"></i>фишки гонцов</span></div>
+    <div class="here" id="here"></div>
+  </section>
 
-  <div class="players" id="players"></div>
+  <section class="players" id="players"></section>
 
-  <div class="turn" id="turnpanel">
-    <h2 id="turntitle">—</h2>
+  <section class="panel turn" id="turnpanel">
+    <div class="phead"><h2 id="turntitle">—</h2><span class="aside"></span><button class="q" data-hint="hand" title="Как читать карты">?</button></div>
+    <div class="advice" id="advice"></div>
     <div class="hint" id="turnhint"></div>
     <div class="hand" id="hand"></div>
-    <div class="plegend" id="plegend">Паспорт карты: <span class="pips z"><b class="on">1</b><b>2</b></span> — этапы коридора (закрашен = карта там ходит), <span class="pips s"><b class="on">З</b><b>В</b></span> — сезоны; <b style="outline:2px solid var(--ochre)">рамка</b> — твой этап и нынешний сезон. Наведи на карту — прибаутка.</div>
+    <div class="selinfo" id="selinfo"></div>
     <div class="actions" id="actionbar"></div>
-  </div>
+  </section>
 
-  <div class="log"><h3>Раёк — что было</h3><ul id="log"></ul></div>
-
-  <div class="foot">
-    <span>Hotseat-прототип для плейтеста. Передавайте устройство по экрану «Готов». Руки скрыты.</span>
-    <button id="restart">↻ Новая партия</button>
-  </div>
+  <section class="panel log"><div class="phead"><h2>Раёк — что было</h2><span class="aside">свежее сверху</span></div><ul id="log"></ul></section>
+  <div class="foot" id="foot"></div>
 </div>
 
 <div class="overlay" id="passOverlay">
@@ -302,25 +301,69 @@
   </div>
 </div>
 
+<div class="overlay" id="menuOverlay">
+  <div class="box sheet">
+    <h2>Партия <button id="menuClose">✕ закрыть</button></h2>
+    <div class="setup">
+      <label>Соперники:
+        <select id="cfgBots">
+          <option value="1" selected>1 бот</option>
+          <option value="2">2 бота</option>
+          <option value="3">3 бота</option>
+          <option value="0">второй человек за этим же экраном</option>
+        </select>
+      </label>
+      <div id="botStyles" style="display:grid;gap:8px"></div>
+    </div>
+    <button class="big" id="newgame2">↻ Начать новую партию</button>
+  </div>
+</div>
+
+<div class="overlay" id="hintOverlay">
+  <div class="box sheet">
+    <h2><span id="hintTitle">—</span> <button id="hintClose">✕ понятно</button></h2>
+    <ul class="pts" id="hintBody"></ul>
+  </div>
+</div>
+
 <div class="overlay" id="rulesOverlay">
-  <div class="box rules">
-    <h2>Как играть <button id="rulesClose">✕ закрыть</button></h2>
-    <p>Ты — фельдъегерь: первым довези депешу из <b>Петербурга в Ситку</b> (1066 вёрст по треку сверху).</p>
-    <h3>Ход</h3>
-    <p><b>Одно действие за ход:</b> сыграть транспорт (ехать) · идти пешком · напасть на соперника · снять свой блок · спрятать карту в рукав (заслон) · сбросить 1–7 карт. После хода рука добирается до 7.</p>
-    <h3>Движение</h3>
-    <p>На каждой транспортной карте — «паспорт»: этапы ①–⑤ и сезоны З·В·Л·О, где она ходит (закрашено = годна; рамка = твой этап / нынешний сезон). Чугунка — экспресс, но рельсы кончаются в Нижнем (🚂| на треке).</p>
-    <p><b>Пешком</b> — без карты, по любой суше: лето 27 · распутица 18 · зима 14 вёрст. Через заставу и по морю пешком нельзя.</p>
-    <h3>Напасти и лечение</h3>
-    <p>Бить можно соперника <b>на твоём этапе</b> (стоя ровно на границе этапов — в оба соседних). <b>⛔ блок</b> — соперник встал: под блоком он бредёт пешком внутри этапа, а у заставы и на море — стоит намертво. <b>↩ укол</b> — откат на −135 вёрст, но не глубже начала его этапа.</p>
-    <p><b>Любое средство</b> снимает любой твой блок. Козырь с руки снимает свой (парный) блок и даёт рывок вперёд.</p>
-    <h3>Туз в рукаве</h3>
-    <p>Действием прячешь 1 карту рубашкой вверх (макс. одна). Первая напасть по тебе её вскрывает: <b>козырь</b> — контрудар! напасть отбита, ты делаешь рывок, атакующий сам встаёт; <b>не козырь</b> — блеф раскрыт при всех, напасть проходит. Заслон <b>сгорает</b> (не вскрываясь) при переходе на следующий этап. Счёт «тузов/блефов» каждого виден всем — по нему и читают, блефует ли соперник.</p>
-    <h3>Заставы ⛩ и море</h3>
-    <p>Иркутск (568) и Охотский берег (893): с разгона не перескочить — ход обрывается на заставе; дальше — отдельным ходом с заставы транспортом, годным по ту сторону. В море уходишь только с берега.</p>
-    <h3>Сезоны</h3>
-    <p>Колесо тикает каждые 7 раундов. Зимой море закрыто: кого зима застала в море — отбросит к берегу (❄); ходит там только Зимний обоз. В распутицу корабль в море идёт вполсилы (⛈ шторм).</p>
-    <p style="margin-top:10px;color:var(--ink2)">Победил тот, кто первым добрался до Ситки. Наведи (или подержи палец) на карту — будет прибаутка.</p>
+  <div class="box sheet">
+    <h2>Как играть <button id="rulesClose">▶ играть</button></h2>
+    <ol class="steps">
+      <li><span class="ic">🏁</span><div><strong>Довези депешу первым</strong>Из Петербурга в Ситку — 1066 вёрст, пять этапов.</div></li>
+      <li><span class="ic">🐴</span><div><strong>Ход — одно действие</strong>Обычно едешь: тапни яркую карту в чёрной рамке <span class="sw k-transport"></span> и жми «Ехать». Куда приедешь — написано на карте.</div></li>
+      <li><span class="ic">🚶</span><div><strong>Нет годной карты — иди пешком</strong>Транспорт ездит только на своих этапах и в свои сезоны. Тусклая карта сейчас не едет.</div></li>
+      <li><span class="ic">⛔</span><div><strong>Мешай сопернику</strong>Красная рамка <span class="sw k-napast"></span> — напасть: остановит его или откатит назад. Бить можно, только пока вы на одном этапе.</div></li>
+      <li><span class="ic">💊</span><div><strong>Остановили тебя — лечись</strong>Зелёная рамка <span class="sw k-sredstvo"></span> — средство: снимает любой блок.</div></li>
+    </ol>
+    <p>Этого хватит на первую партию. В игре есть жёлтая строка-совет, а у каждой области экрана — кнопка <b>?</b> с короткой подсказкой.</p>
+    <div class="more">Когда понадобится</div>
+    <details>
+      <summary>Синие карты — козыри и «туз в рукаве»</summary>
+      <p>Синяя рамка <span class="sw k-kozyr"></span> — козырь. Из руки он не работает: действием спрячь карту в рукав рубашкой вверх (не больше одной).</p>
+      <p>Первая напасть по тебе вскрывает рукав. <b>Там козырь</b> — напасть отбита, ты делаешь рывок вперёд, а блок рикошетом встаёт на атакующего. <b>Там другая карта</b> — блеф раскрыт при всех, напасть проходит.</p>
+      <p>Спрятанная карта сгорает, когда ты переходишь на следующий этап. Сколько у кого вскрыто тузов и блефов — видно всем.</p>
+    </details>
+    <details>
+      <summary>Границы этапов и заставы</summary>
+      <p>Транспорт не въезжает в этап, где он не ходит: встанешь ровно на границе, лишние вёрсты карты сгорят. Осталось до границы мало — дойди пешком, сильную карту прибереги.</p>
+      <p><b>Заставы</b> (полосатые столбы на пути: Иркутск и Охотский берег) с разгона не проехать никому — ход обрывается на заставе. Дальше едешь отдельным ходом, транспортом следующего этапа; пешком через заставу нельзя.</p>
+    </details>
+    <details>
+      <summary>Блок, укол и лечение подробно</summary>
+      <p><b>⛔ Блок</b>: транспорт соперника не идёт, он бредёт пешком внутри этапа, а у заставы и на море стоит намертво. <b>↩ Укол</b>: откат на 135 вёрст, но не глубже начала его этапа.</p>
+      <p>Стоя ровно на границе этапов, бьёшь в оба соседних. Козырь с руки снимает только свой парный блок и даёт рывок вперёд.</p>
+    </details>
+    <details>
+      <summary>Сезоны и море</summary>
+      <p>Сезон меняется каждые 7 раундов. Кто в этот момент ехал на транспорте, негодном для нового сезона, — откатывается назад.</p>
+      <p>Зимой море закрыто: кого зима застала в море, того отбросит к берегу; ходит там только Зимний обоз. Весной и осенью корабль идёт вполсилы. По морю пешком нельзя.</p>
+    </details>
+    <details>
+      <summary>Сброс карт и пеший ход</summary>
+      <p>Пешком: летом 27 вёрст, весной и осенью 18, зимой 14. После пешего хода сбрасываешь одну карту.</p>
+      <p>Транспорт, чьи дороги остались позади, после твоего хода сам уходит в сброс, взамен приходят новые карты. Остальное ненужное меняет «Сброс карт» — ценой хода.</p>
+    </details>
   </div>
 </div>
 
@@ -353,6 +396,16 @@ const SLET = ['З','В','Л','О']; // порядок = SEASONS: зима, ве�
 
 const zoneIdx = pos => { for(let i=0;i<ZEND.length;i++) if(pos<ZEND[i]) return i; return ZEND.length-1; };
 const zoneStart = pos => { const zi=zoneIdx(pos); return zi===0?0:ZEND[zi-1]; };
+// Сколько вёрст до ближайшей границы этапа впереди (фидбэк: «хватит ли дойти пешком?» — без арифметики в уме).
+const borderAhead = pos => ZEND[zoneIdx(pos)];
+const toBorder = pos => borderAhead(pos) - pos;
+function whereHTML(p){
+  if(p.finished) return 'депеша доставлена';
+  const last = zoneIdx(p.pos)===SEA, d = toBorder(p.pos);
+  const gate = GATES.includes(p.pos) ? '⛩ ты на заставе · ' : '';
+  return last ? `${gate}до Ситки <b>${d}</b> в.`
+              : `${gate}до конца ${gate?'следующего ':''}этапа <b>${d}</b> в. · до Ситки ${FINISH-p.pos}`;
+}
 const eVerst = c => Math.round((c.v||0)*VM);
 const eWalk = () => Math.round(WALKBASE*VM);
 const WALK_FACTOR = { 'лето':1, 'весна-распутица':2/3, 'осень-распутица':2/3, 'зима':1/2 };
@@ -417,6 +470,22 @@ function burnShieldOnCross(p, fromPos){
     log(`▸ Заслон ${NAMES[p.id]} сгорел на границе — новый этап, старые хитрости не в счёт.`);
   }
 }
+// «ПОПУТНЫЙ СБРОС» (рычаг #32, зеркало variant.ts freeCycle='dead'): транспорт, чья местность
+// осталась позади (не сыграть уже никогда, ни в один сезон), после хода-движения сам уходит
+// в сброс, рука добирается до 7 — чистка мёртвых карт не стоит хода.
+function transportDeadAhead(c, pos){
+  if(c.cat!=='transport') return false;
+  const probes=[pos, ...ZEND.slice(0,-1).filter(b=>b>pos)];
+  return !probes.some(q=>SEASONS.some(s=>transportValid(c,q,s)));
+}
+function freeCycle(p){
+  if(p.pos>=FINISH) return;
+  const dead=p.hand.filter(c=>transportDeadAhead(c,p.pos));
+  if(!dead.length) return;
+  for(const c of dead){ removeCard(p,c); G.deck.discard.push(c.id); }
+  let drew=0; while(p.hand.length<HAND){ const d=draw(); if(!d) break; p.hand.push(d); drew++; }
+  log(`▸ ${NAMES[p.id]} попутно сбросил ${dead.map(c=>'«'+c.n+'»').join(', ')} — эти дороги позади${drew?`; добрал ${drew}`:''}.`);
+}
 function napastApplicable(nap, tgt){
   if(tgt.finished) return false;
   if(nap.blocks && tgt.block) return false;
@@ -473,6 +542,7 @@ function nextTurn(){
   if(G.over) return;
   if(G.queue.length===0){ endRound(); return; }
   G.cur = G.queue.shift();
+  if(G.cur.finished){ nextTurn(); return; } // финишировал рывком туза до своей очереди — хода не берёт
   // draw 1 at turn start
   const c = draw(); if(c){ c.__fresh = G.cur.hand.length; G.cur.hand.push(c); G.cur._freshIdx = G.cur.hand.length-1; }
   G.sel = null; G.pendingWalk = false;
@@ -533,6 +603,7 @@ function actMove(card){
   removeCard(p, card); G.deck.discard.push(card.id);
   log(`▸ ${NAMES[p.id]} — «${card.n}», +${gain}${storm?' (шторм, ½)':''} → ${p.pos} вёрст.`);
   burnShieldOnCross(p, from);
+  freeCycle(p);
   endTurn();
 }
 function actWalk(){
@@ -545,9 +616,12 @@ function actWalk(){
   p.pos = wLand; p.active = null; p.moved = true;
   log(`▸ ${NAMES[p.id]} бредёт пешком, +${wd}${s==='лето'?'':' ('+s.split('-')[0]+')'}${p.block?' — под блоком':''}${GATES.includes(p.pos)?' — упёрся в заставу':''} → ${p.pos} вёрст.`);
   burnShieldOnCross(p, from);
+  freeCycle(p);
+  checkFinish(p);
+  if(p.finished){ finishAfter(); return; }
+  if(p.hand.length<=HAND){ endTurn(); return; } // попутный сброс уже освободил место — лишней карты нет
   G.pendingWalk = true; // must discard 1
-  G.phase = 'discard'; G.sel=null; checkFinish(p); render();
-  if(p.finished){ finishAfter(); }
+  G.phase = 'discard'; G.sel=null; render();
 }
 function actShield(card){ // «Туз в рукаве»: спрятать ОДНУ карту рубашкой вверх — козырь или блеф
   const p=G.cur;
@@ -712,157 +786,223 @@ function botPlay(p){
 
 // ─── рендер ───
 function el(id){ return document.getElementById(id); }
+const SNAME = ['зима','весна','лето','осень'], SICON = ['❄','🌱','☀','🍂'];
+const zName = i => ZONES[i].n.replace(/^Зона \d+\.?\s*/,'').replace(/:.*$/,'');
+const GATE_NAME = ['Иркутск','Охотский берег'];
+const shortName = c => c.n.split(' / ')[0].replace(/\s*\(.*\)/,'');
+const ART = { 'napast-razboyniki':'🗡','napast-slomannaya-os':'🔩','napast-podorozhnaya-ne-v-poryadke':'📜','napast-net-loshadej':'🐎','napast-karantin':'🤒',
+  'napast-rekrutskij-nabor':'🎖','napast-padezh-vyuchnyh':'💀','napast-pyanyj-yamshchik':'🍺','napast-volki':'🐺','napast-pereprava-zaper':'⚓','napast-soshla-s-relsov':'🛤',
+  'sredstvo-konvoy':'🛡','sredstvo-kuznec':'🔨','sredstvo-spravnaya-podorozhnaya':'📜','sredstvo-svezhaya-troyka':'🐎','sredstvo-okurivanie-propusk':'🧪',
+  'sredstvo-vykupnoj-bilet':'🎟','sredstvo-smena-zverya':'🦌','sredstvo-parom-perevozchik':'🛶','sredstvo-remont-puti':'🛠' };
+const artOf = c => TICON[c.id] || ART[c.id] || (c.cat==='kozyr' ? '👑' : c.cat==='napast' ? '⛔' : '💊');
+const viewer = () => (G.phase==='bot' || isBot(G.cur)) ? G.players[0] : G.cur; // чью руку показываем
+const plural = (n, a, b, c) => { const m=n%100, k=n%10; return (m>10&&m<20)?c : k===1?a : (k>=2&&k<=4)?b : c; };
+// какие транспорты ходят в этапе zi в сезон s (probe — позиция для проверки: чугунка зависит от неё)
+const ridesIn = (probe, s) => DATA.cards.filter(c => c.cat==='transport' && transportValid(c, probe, s));
+const ridesEver = zi => DATA.cards.filter(c => c.cat==='transport' && c.ter && c.ter.some(t => ZONES[zi].ter.includes(t)));
+
 function render(){
-  // clock
-  el('season').textContent = season();
-  el('tickinfo').textContent = `раунд ${G.round} · до тика ${ (TICK - (G.round % TICK)) % TICK || TICK } · далее ${SEASONS[(G.seasonIdx+1)%4].split('-')[0]}`;
-  const wb = document.querySelectorAll('.wheel b'); wb.forEach((b,i)=>{ b.classList.toggle('on', i===(G.seasonIdx%4)); b.title=SEASONS[i]; });
-  // track — при выбранной транспортной карте подсвечиваем, где она ходит (ярко = поедет сейчас)
+  const s = season(), me = viewer();
+  // сезон
+  const left = (TICK - (G.round % TICK)) % TICK || TICK, cur = G.seasonIdx % 4, nxt = (cur+1) % 4;
+  el('seasonbar').innerHTML = `<div class="sb-seg">${SNAME.map((n,i)=>`<span class="${i===cur?'on':i===nxt?'next':''}">${SICON[i]} ${n}</span>`).join('')}</div>
+    <div class="sb-txt">Сейчас <b>${SNAME[cur]}</b>${STORM_SEASONS.has(s)?' (распутица)':''} · раунд ${G.round} · через <b>${left}</b> ${plural(left,'раунд','раунда','раундов')} — ${SNAME[nxt]}</div>`;
+  // путь — при выбранной транспортной карте подсвечиваем, где она ходит (ярко = поедет сейчас)
   const selCard = (!G.over && G.cur && G.sel!=null) ? G.cur.hand[G.sel] : null;
   const selZones = selCard && selCard.cat==='transport' ? zonesFor(selCard) : null;
-  const selSeasonOk = selCard && selCard.cat==='transport' && selCard.sea && selCard.sea.includes(season());
+  const selSeasonOk = selCard && selCard.cat==='transport' && selCard.sea && selCard.sea.includes(s);
   const track = el('track'); track.innerHTML='';
-  const zl = el('zlabels'); zl.innerHTML='';
   const zn = el('znames'); zn.innerHTML='';
+  const myZ = duelZoneIdx(me.pos);
   ZONES.forEach((z,i)=>{
     const seg=document.createElement('div');
-    seg.className='zone' + (selZones && selZones[i] ? (selSeasonOk?' okzone':' okzone off') : '');
-    if(selZones && selZones[i]) seg.title = selSeasonOk ? `«${selCard.n}» здесь ходит` : `«${selCard.n}» ходит здесь, но не в ${season()}`;
-    seg.style.flex = z.v; seg.style.background = i%2 ? 'rgba(70,113,90,.12)' : 'rgba(194,145,47,.12)';
-    seg.innerHTML = `<span title="длина этапа ${z.v} вёрст">${z.v} в.</span>`; track.appendChild(seg);
-    // название этапа — НАД треком (номер = цифра паспорта карты)
-    const nmDiv=document.createElement('div'); nmDiv.style.flex=z.v;
-    const nm = z.n.replace(/^Зона \d+\.?\s*/,'').replace(/:.*$/,'').slice(0,22);
-    nmDiv.textContent = `${i+1}·${nm}`; nmDiv.title = z.n;
+    seg.className='zone' + (i===myZ?' cur':'') + (selZones && selZones[i] ? (selSeasonOk?' okzone':' okzone off') : '');
+    seg.style.flex = z.v;
+    seg.title = `Этап ${i+1} · ${zName(i)} · ${z.v} вёрст. Ходят: ${ridesEver(i).map(c=>c.n).join(', ')}`;
+    seg.innerHTML = `<b>${i+1}</b>`; track.appendChild(seg);
+    const nmDiv=document.createElement('div'); nmDiv.style.flex=z.v; nmDiv.className = i===myZ?'cur':'';
+    nmDiv.innerHTML = `${zName(i).replace('Якутско-Охотский тракт','Охотский тракт')}<small>${z.v} в.</small>`;
     zn.appendChild(nmDiv);
-    // условные значки — ПОД треком: транспорты, которые тут в принципе ходят (тусклый = не в этот сезон)
-    const lab=document.createElement('div'); lab.style.flex=z.v;
-    const icons = DATA.cards.filter(c=>c.cat==='transport' && c.ter && c.ter.some(t=>z.ter.includes(t))).map(c=>{
-      const sok = c.sea.includes(season()) && !(i===SEA && season()==='зима' && c.id!=='b-sannyy');
-      const extra = c.id==='chugunka-poezd' ? ' (только до Нижнего)' : '';
-      return `<span class="${sok?'':'dim'}" title="${c.n}${extra}${sok?' — ходит сейчас':' — не в этот сезон'}">${TICON[c.id]||'?'}</span>`;
-    }).join('');
-    const walk = i===SEA ? '' : `<span title="пешком — по любой суше в любой сезон (лето 27 · распутица 18 · зима 14); через заставу и по морю — нельзя">🚶</span>`;
-    const seaBadge = i===SEA
-      ? (season()==='зима' ? `<span title="зимовка: кого зима застала в море — отбросит к Охотскому берегу; ходит только зимний обоз">❄</span>`
-        : STORM_SEASONS.has(season()) ? `<span title="шторм распутицы: корабль в море идёт вполовину">⛈</span>` : '')
-      : '';
-    lab.innerHTML = `<span class="ticons">${walk}${icons}${seaBadge}</span>`;
-    zl.appendChild(lab);
   });
-  GATES.forEach(g=>{ // клейма-заставы: Иркутск и Охотский берег
-    const gm=document.createElement('div');
-    gm.style.cssText = `position:absolute;left:${100*g/FINISH}%;top:-6px;transform:translateX(-50%);font-size:14px;pointer-events:none;opacity:.85`;
-    gm.textContent='⛩'; gm.title='застава: за один ход не перескочить (перенос сгорает), пересечь — только ходом с заставы транспортом, годным по ту сторону; пешком нельзя';
-    track.appendChild(gm);
-  });
-  { // конец рельсов: чугунка-экспресс не идёт дальше Нижнего
-    const nn=document.createElement('div');
-    nn.style.cssText=`position:absolute;left:${100*NN/FINISH}%;top:-5px;transform:translateX(-50%);font-size:9px;font-weight:800;color:var(--ink2);pointer-events:none`;
-    nn.textContent='🚂|'; nn.title='Нижний — конец рельсов: чугунка дальше не идёт';
-    track.appendChild(nn);
-  }
+  GATES.forEach((g,gi)=>{ const gm=document.createElement('div'); gm.className='gate'; gm.style.left=(100*g/FINISH)+'%';
+    gm.title=`Застава «${GATE_NAME[gi]}»: с разгона не проехать — ход обрывается на ней`; track.appendChild(gm); });
+  { const nn=document.createElement('div'); nn.className='rail'; nn.style.left=(100*NN/FINISH)+'%'; nn.title='Нижний — конец рельсов: чугунка дальше не идёт'; track.appendChild(nn); }
   G.players.forEach(p=>{
     const t=document.createElement('div'); t.className='token p'+p.id;
-    t.style.left = (100*p.pos/FINISH)+'%'; t.textContent = p.id+1;
-    if(p.block) t.innerHTML += '<span class="blk">⛔</span>';
+    t.style.left = (100*p.pos/FINISH)+'%'; t.title = `${NAMES[p.id]} — ${p.pos}-я верста`;
+    t.innerHTML = (p.id+1) + (p.block ? '<span class="blk">⛔</span>' : '');
     track.appendChild(t);
   });
-  // player cards
+  el('here').innerHTML = G.over ? '' : hereHTML(me, s);
+  // игроки
   const pc = el('players'); pc.innerHTML='';
   G.players.forEach(p=>{
-    const inR = G.players.filter(o=>o.id!==p.id && !o.finished && canAttack(p,o)).map(o=>NAMES[o.id]);
     const card=document.createElement('div');
     card.className='pcard p'+p.id + (G.cur && G.cur.id===p.id && !G.over ? ' active':'');
-    const reach = p.finished ? '' : (inR.length ? `<span class="chip reach">достаёт: ${inR.join(', ')}</span>` : '<span class="chip safe">никого не достаёт</span>');
-    card.innerHTML = `<div class="pname"><span class="dot"></span>${NAMES[p.id]}${isBot(p)?' 🤖':''}</div>
-      <div class="row">
-        <span class="stat">вёрсты <b>${p.pos}</b> / ${FINISH}</span>
-        <span class="stat">этап <b>${duelZoneIdx(p.pos)+1}</b>${GATES.includes(p.pos)?' ⛩ на заставе':''}</span>
-        <span class="stat">рука <b>${p.hand.length}</b></span>
-        ${p.block ? `<span class="chip blk">⛔ блок: ${p.block.n}</span>`:''}
-        ${p.shield ? '<span class="chip safe">🂠 заслон в рукаве</span>':''}
-        ${p.shs.aces+p.shs.bluffs>0 ? `<span class="chip">вскрыто: тузов ${p.shs.aces} · блефов ${p.shs.bluffs}</span>`:''}
-        ${p.finished ? '<span class="chip reach">🏁 финишировал</span>' : reach}
-      </div>
-      <div class="row" style="color:var(--ink2);font-size:11px">${p.active ? 'на ходу: '+p.active.n : (p.pos>0?'пеший':'старт')}</div>`;
+    const sea = zoneIdx(p.pos)===SEA;
+    const chips=[];
+    if(p.finished) chips.push('<span class="chip reach">🏁 доставил депешу</span>');
+    if(p.block) chips.push(`<span class="chip blk">⛔ стоит: ${shortName(p.block)}</span>`);
+    if(p.shield) chips.push('<span class="chip safe">🂠 карта в рукаве</span>');
+    if(p.shs.aces+p.shs.bluffs>0) chips.push(`<span class="chip soft">вскрыто: тузов ${p.shs.aces}, блефов ${p.shs.bluffs}</span>`);
+    if(!p.finished && p.id!==me.id && !me.finished) chips.push(canAttack(me,p) ? '<span class="chip reach">на твоём этапе — можно бить</span>' : '<span class="chip soft">на другом этапе — не достать</span>');
+    if(p.active && !p.finished) chips.push(`<span class="chip soft">едет: ${TICON[p.active.id]||''} ${p.active.n}</span>`);
+    card.innerHTML = `<div class="pname"><span class="tok">${p.id+1}</span>${NAMES[p.id]}${isBot(p)?' 🤖':''}</div>
+      <div class="prow"><b>${p.pos}</b>-я верста · этап ${duelZoneIdx(p.pos)+1}${GATES.includes(p.pos)?' · на заставе':''}${p.finished?'':` · ${sea?'до Ситки':'до границы'} <b class="left">${toBorder(p.pos)}</b>`}</div>
+      ${chips.length?`<div class="chips">${chips.join('')}</div>`:''}`;
     pc.appendChild(card);
   });
+  el('foot').textContent = vsBots() ? '' : 'Игра вдвоём за одним экраном: передавайте устройство, руки скрыты.';
   renderTurn();
 }
 
-function cardKindLabel(c){ return c.cat==='transport'?(TICON[c.id]?TICON[c.id]+' ':'')+'транспорт':c.cat==='napast'?(c.blocks?'напасть · блок':'напасть · укол'):c.cat==='sredstvo'?'средство':'козырь'; }
-// «Паспорт карты»: строка этапов ①–⑤ + строка сезонов З·В·Л·О; рамка = где ты / нынешний сезон.
-function pipsHTML(c, p){
-  const zv = zonesFor(c), curZ = duelZoneIdx(p.pos), s = season();
-  const z = zv.map((v,i)=>`<b class="${v?'on':''}${i===curZ?' cur':''}" title="этап ${i+1}: ${ZONES[i].n.replace(/^Зона \d+\.?\s*/,'')}${v?'':' — не ходит'}">${i+1}</b>`).join('');
-  const se = SEASONS.map((x,i)=>`<b class="${c.sea&&c.sea.includes(x)?'on':''}${x===s?' cur':''}" title="${x}${c.sea&&c.sea.includes(x)?'':' — не годен'}">${SLET[i]}</b>`).join('');
-  return `<span class="pips z">${z}</span><span class="pips s">${se}</span>`;
-}
-function cardDetail(c, p){
-  const s=season();
-  if(c.cat==='transport'){
-    const m=duelLanding(c,p.pos,s); const storm=m.ok && stormHere(p.pos,s);
-    const gain = m.ok ? m.landing - p.pos : eVerst(c); // реальный ход (капается у Нижнего/заставой/штормом), не сырое verstValue×9
-    let note='';
-    if(m.ok){
-      if(c.id==='chugunka-poezd' && m.landing===NN) note=' · рельсы до Нижнего';
-      else if(GATES.includes(m.landing) && p.pos+eVerst(c)>m.landing) note=' · упрёшься в заставу ⛩';
-      else if(ZEND.includes(m.landing) && p.pos+eVerst(c)>m.landing) note=' · дальше эта масть не ходит — встанешь на границе';
-      if(storm) note+=' · шторм ⛈½';
-    }
-    const now = m.ok && !p.block
-      ? ` <b style="color:var(--green)">→ ${m.landing}</b>${note}`
-      : ` <span style="color:var(--bad)">${p.block?'(ты под блоком)':'(здесь/сейчас не ходит)'}</span>`;
-    return `${pipsHTML(c, p)}<br><span class="v">+${gain}</span> вёрст${now}`;
+// «Где я и что тут ходит» — главный справочный блок для решения «на чём ехать».
+function hereHTML(p, s){
+  if(p.finished) return '';
+  const zi = zoneIdx(p.pos), last = zi===SEA, onGate = GATES.includes(p.pos), d = toBorder(p.pos);
+  const mine = new Set(p.hand.filter(c=>c.cat==='transport').map(c=>c.id));
+  const chip = (c, off) => `<span class="ride${off?' off':''}${!off&&mine.has(c.id)?' have':''}" title="${off?'не в этот сезон':mine.has(c.id)?'есть у тебя в руке':''}"><span class="ic">${TICON[c.id]||'?'}</span>${c.n}</span>`;
+  const now = ridesIn(p.pos, s), nowIds = new Set(now.map(c=>c.id));
+  const later = ridesEver(zi).filter(c => !nowIds.has(c.id) && !(c.id==='chugunka-poezd' && p.pos>=NN));
+  const wl = last ? p.pos : walkLanding(p.pos, s);
+  const walk = wl>p.pos ? `<span class="ride"><span class="ic">🚶</span>пешком +${wl-p.pos}</span>` : '';
+  const who = G.phase==='bot' || !vsBots() ? `${NAMES[p.id]}: этап` : 'Ты на этапе';
+  let ahead;
+  if(last) ahead = 'Впереди <b>Ситка</b> — финиш. По морю пешком нельзя.';
+  else {
+    const b = borderAhead(p.pos), gi = GATES.indexOf(b), nx = ridesIn(b, s);
+    const nxt = `<span class="lbl">За ней, на этапе ${zi+2} · ${zName(zi+1)}:</span> ${nx.map(c=>`<span class="nx">${TICON[c.id]||''} ${c.n}</span>`).join('') || 'сейчас ничего не ходит — жди смены сезона'}`;
+    ahead = (gi>=0 ? `<span class="lbl">Впереди</span> застава <b>«${GATE_NAME[gi]}»</b> — любой ход обрывается на ней. ` : '') + nxt;
   }
-  if(c.cat==='napast'){
-    const tgt = c.id==='napast-soshla-s-relsov' ? ' · цель на дорожном/ж-д ходу 🐴🔔🚂'
-              : c.id==='napast-padezh-vyuchnyh' ? ' · цель на вьючном ходу 🦌' : '';
-    return c.blocks
-      ? `⛔ стоп сопернику: снимет любым средством; пока стоит — бредёт пешком (у заставы/на море — намертво)${tgt}`
-      : `↩ укол: соперник −${Math.round(15*VM)} вёрст, но не глубже начала его этапа · разовый${tgt}`;
-  }
-  if(c.cat==='sredstvo') return '✚ снимает ЛЮБОЙ твой стоп · стоит хода';
-  if(c.cat==='kozyr') return `★ в рукав (заслон) — туз: отбивает любую напасть, рывок +${Math.round((c.surge??10)*VM)}, рикошет, иммунитет до тика · заслон живёт до конца ЭТАПА (сгорает на границе) · с руки: лишь снять свой стоп «${(CARD[c.prot]||{}).n||''}»`;
-  return '';
+  return `<div class="h1"><span>${who} <b>${duelZoneIdx(p.pos)+1} · ${zName(duelZoneIdx(p.pos))}</b>${onGate?' — стоишь на заставе':''}</span>
+      <span class="big">${last?'до Ситки':onGate?'следующий этап':'до границы'} <b>${d}</b> ${plural(d,'верста','версты','вёрст')}</span></div>
+    <div class="rides"><span class="lbl">${onGate?'Дальше':'Здесь'} сейчас (${SNAME[G.seasonIdx%4]}) ходят:</span>${now.map(c=>chip(c,false)).join('')}${walk}${later.length?`<span class="lbl">&nbsp;не в сезон:</span>${later.map(c=>chip(c,true)).join('')}`:''}</div>
+    <div class="ahead">${ahead}</div>`;
 }
 
-const PCOLOR = ['var(--red)','var(--indigo)','var(--green)','var(--ochre)'];
+function cardKindLabel(c){ return c.cat==='transport'?'транспорт':c.cat==='napast'?(c.blocks?'напасть · блок':'напасть · укол'):c.cat==='sredstvo'?'средство':'козырь'; }
+// «Паспорт карты»: строка этапов 1–5 + строка сезонов З·В·Л·О; рамка = где ты / нынешний сезон.
+function pipsHTML(c, p){
+  const zv = zonesFor(c), curZ = zoneIdx(p.pos), s = season();
+  const z = zv.map((v,i)=>`<b class="${v?'on':''}${i===curZ?' cur':''}" title="этап ${i+1}: ${zName(i)}${v?'':' — не ходит'}">${i+1}</b>`).join('');
+  const se = SEASONS.map((x,i)=>`<b class="${c.sea&&c.sea.includes(x)?'on':''}${x===s?' cur':''}" title="${x}${c.sea&&c.sea.includes(x)?'':' — не годен'}">${SLET[i]}</b>`).join('');
+  return `<div><span class="pips z">${z}</span><span class="pips s">${se}</span></div>`;
+}
+// Сводка карты для игрока p: usable — можно ли сыграть ПРЯМО СЕЙЧАС (яркая/тусклая), big — крупная
+// цифра/слово, line — одна строка на карте, long — развёрнутое объяснение для выбранной карты.
+function cardInfo(c, p){
+  const s = season();
+  if(c.cat==='transport'){
+    const m = duelLanding(c, p.pos, s), storm = m.ok && stormHere(p.pos, s);
+    if(m.ok && !p.block){
+      const gain = m.landing - p.pos, raw = storm ? Math.round(eVerst(c)*0.5) : eVerst(c);
+      const burn = m.landing<FINISH ? p.pos + raw - m.landing : 0;
+      let note = '', long = `Довезёт до ${m.landing}-й версты.`;
+      if(m.landing>=FINISH){ note = 'до Ситки — финиш!'; long = 'Довезёт до Ситки — это победа.'; }
+      else if(c.id==='chugunka-poezd' && m.landing===NN){ note = 'рельсы до Нижнего'; long += ' Рельсы кончаются в Нижнем — дальше чугунка не идёт.'; }
+      else if(GATES.includes(m.landing) && burn>0){ note = `встанешь на заставе, сгорит ${burn}`; long += ` Упрёшься в заставу: ${burn} ${plural(burn,'верста','версты','вёрст')} карты сгорит впустую.`; }
+      else if(ZEND.includes(m.landing) && burn>0){ note = `встанешь на границе, сгорит ${burn}`; long += ` Дальше этот транспорт не ходит — встанешь на границе этапа, ${burn} ${plural(burn,'верста','версты','вёрст')} сгорит.`; }
+      else if(zoneIdx(m.landing)===zoneIdx(p.pos)){ const r=toBorder(m.landing); note = `${zoneIdx(p.pos)===SEA?'до Ситки':'до границы'} останется ${r}`; long += ` После хода ${zoneIdx(p.pos)===SEA?'до Ситки':'до границы этапа'} останется ${r}.`; }
+      if(storm){ note += (note?' · ':'') + 'шторм ½'; long += ' Шторм распутицы: корабль идёт вполсилы.'; }
+      return { usable:true, big:`+${gain}`, line:`<span class="go">→ ${m.landing}</span>${note?'<br>'+note:''}`, long };
+    }
+    const why = p.block ? 'ты под блоком' : transportDeadAhead(c,p.pos) ? 'дорога позади' : !(c.sea&&c.sea.includes(s)) ? `не ходит в сезон «${SNAME[G.seasonIdx%4]}»` : 'не ходит на этом этапе';
+    const long = p.block ? 'Под блоком транспорт не идёт — сначала сними блок средством.'
+      : transportDeadAhead(c,p.pos) ? 'Эти дороги остались позади: карта сама уйдёт в сброс при твоём следующем ходе, взамен придёт новая.'
+      : 'Сейчас не едет. Смотри паспорт: закрашенные квадратики — этапы и сезоны, где карта ходит; рамка — где ты сейчас.';
+    return { usable:false, big:`+${eVerst(c)}`, line:`<span class="no">${why}</span>`, long };
+  }
+  if(c.cat==='napast'){
+    const rivals = G.players.filter(o=>o.id!==p.id && !o.finished);
+    const targets = rivals.filter(o=>canAttack(p,o) && napastApplicable(c,o));
+    const narrow = c.id==='napast-soshla-s-relsov' ? ' Действует только на того, кто едет гужевым, тройкой или чугункой.'
+                 : c.id==='napast-padezh-vyuchnyh' ? ' Действует только на того, кто едет вьючным караваном.' : '';
+    const why = !rivals.length ? 'бить некого' : !rivals.some(o=>canAttack(p,o)) ? 'соперник на другом этапе'
+              : c.blocks && rivals.filter(o=>canAttack(p,o)).every(o=>o.block) ? 'он уже стоит' : 'к его транспорту не подходит';
+    const line = targets.length ? `<span class="go">можно бить</span>` : `<span class="no">${why}</span>`;
+    return c.blocks
+      ? { usable:!!targets.length, big:'СТОП', line, long:`Блок: транспорт соперника не идёт, пока он не потратит ход и средство. Под блоком он бредёт пешком, а у заставы и на море стоит намертво.${narrow} Бить можно только соперника на твоём этапе.` }
+      : { usable:!!targets.length, big:`−${Math.round(15*VM)}`, line, long:`Укол: соперник откатывается на ${Math.round(15*VM)} вёрст назад, но не глубже начала своего этапа. Дёшево проверяет карту в его рукаве.${narrow} Бить можно только соперника на твоём этапе.` };
+  }
+  if(c.cat==='sredstvo') return { usable:!!p.block, big:'ЛЕЧИТ', line: p.block ? '<span class="go">снимет твой блок</span>' : 'пригодится под блоком',
+    long:'Снимает любой твой блок. Стоит хода. Пока блока нет — держи про запас или отдай в сброс.' };
+  const cures = p.block && c.prot===p.block.id;
+  return { usable: cures || !p.shield, big:'ТУЗ', line: cures ? '<span class="go">снимет блок + рывок</span>' : p.shield ? 'рукав уже занят' : '<span class="go">спрячь в рукав</span>',
+    long:`Козырь работает из рукава: спрячь его (это ход), и первая напасть по тебе будет отбита — ты рванёшь вперёд на ${Math.round((c.surge??10)*VM)} вёрст, а блок рикошетом встанет на атакующего. Спрятанная карта сгорает при переходе на следующий этап. С руки козырь умеет одно: снять блок «${shortName(CARD[c.prot]||{n:''})}».` };
+}
+function cardHTML(c, p, info){
+  return `<div class="kind">${cardKindLabel(c)}</div><div class="art">${artOf(c)}</div><div class="nm">${shortName(c)}</div>
+    <div class="big">${info.big}${c.cat==='transport'?' <small>в.</small>':''}</div>${c.cat==='transport'?pipsHTML(c,p):''}<div class="det">${info.line}</div>`;
+}
+
+// Строка-совет: что сейчас важно для решения (подсказка по стратегии, не приказ).
+function adviceFor(p){
+  const s = season(), rivals = G.players.filter(o=>o.id!==p.id && !o.finished);
+  const left = (TICK - (G.round % TICK)) % TICK || TICK;
+  const rides = p.block ? [] : p.hand.filter(c=>c.cat==='transport').map(c=>({c, m:duelLanding(c,p.pos,s)})).filter(x=>x.m.ok).sort((a,b)=>b.m.landing-a.m.landing);
+  const best = rides[0], last = zoneIdx(p.pos)===SEA, wl = last ? p.pos : walkLanding(p.pos, s);
+  if(best && best.m.landing>=FINISH) return `«${shortName(best.c)}» довезёт до Ситки — это победа.`;
+  if(p.block){
+    const cure = findCureOf(p);
+    return cure ? `Ты под блоком. Сними его картой «${shortName(cure)}» — без транспорта далеко не уйдёшь.`
+      : wl>p.pos ? 'Ты под блоком, а средства нет. Иди пешком или смени карты «Сбросом» в поисках лечения.'
+      : 'Ты под блоком и стоишь намертво. Меняй карты «Сбросом», пока не придёт средство.';
+  }
+  const tgt = rivals.filter(o=>canAttack(p,o));
+  const blockable = tgt.filter(o=>!o.block && o.pos>=p.pos && p.hand.some(c=>c.cat==='napast'&&c.blocks&&napastApplicable(c,o)));
+  if(blockable.length){
+    const o = blockable[0];
+    if(o.shield) return `${NAMES[o.id]} спрятал карту в рукав: если там козырь, твой блок вернётся к тебе. Проверь рукав уколом или просто езжай.`;
+    if(toBorder(o.pos)<=120 || FINISH-o.pos<=250) return `${NAMES[o.id]} вот-вот уйдёт с твоего этапа — блок остановит его, пока вы рядом.`;
+  }
+  if(GATES.includes(p.pos)) return best ? 'Ты на заставе. Дальше — отдельным ходом на транспорте следующего этапа.'
+    : 'Ты на заставе, а транспорта для следующего этапа нет. Пешком нельзя — меняй карты «Сбросом».';
+  if(!last && wl>p.pos && ZEND.includes(wl) && best) return `До границы всего ${toBorder(p.pos)} — дойдёшь пешком, а сильную карту сбережёшь.`;
+  if(best){
+    const raw = eVerst(best.c), gain = best.m.landing-p.pos;
+    const thrifty = rides.find(x=>x.m.landing===best.m.landing && eVerst(x.c)<raw);
+    if(best.m.landing<FINISH && raw-gain>=40 && thrifty) return `До границы близко: «${shortName(thrifty.c)}» довезёт туда же, а «${shortName(best.c)}» сожжёт лишние вёрсты.`;
+  }
+  if(left===1 && best && !transportValid(best.c, best.m.landing, SEASONS[(G.seasonIdx+1)%4]) && best.m.landing<FINISH)
+    return `После этого раунда сезон сменится — будет ${SNAME[(G.seasonIdx+1)%4]}. «${shortName(best.c)}» тогда не годится: уедешь на ней — откатишься назад.`;
+  if(p.hand.some(c=>c.cat==='kozyr') && !p.shield && rivals.some(o=>canAttack(o,p))) return 'У тебя козырь. Из руки он не сработает — спрячь его в рукав, пока соперник на твоём этапе.';
+  if(!best) return last ? 'Морского транспорта нет. Меняй карты «Сбросом» — по морю пешком нельзя.'
+    : `Годного транспорта нет. Иди пешком (+${wl-p.pos}) или смени карты «Сбросом».`;
+  return `Самая дальняя карта сейчас — «${shortName(best.c)}»: до ${best.m.landing}-й версты.`;
+}
+
 function renderTurn(){
   const p=G.cur;
-  if(G.over){ el('turntitle').textContent='Партия окончена'; el('turnhint').textContent=''; el('hand').innerHTML=''; el('actionbar').innerHTML=''; renderLog(); return; }
-  el('turntitle').innerHTML = `<span class="dot" style="background:${PCOLOR[p.id]||'var(--ink)'}"></span>Ход: ${NAMES[p.id]}`;
+  if(G.over){ el('turntitle').textContent='Партия окончена'; el('advice').innerHTML=''; el('turnhint').textContent=''; el('hand').innerHTML=''; el('selinfo').innerHTML=''; el('actionbar').innerHTML=''; renderLog(); return; }
+  const mine = !isBot(p);
+  el('turntitle').innerHTML = `<span class="tok p${p.id}">${p.id+1}</span>${mine && vsBots() ? 'Твой ход' : 'Ход: '+NAMES[p.id]}`;
+  el('selinfo').innerHTML=''; el('selinfo').className='selinfo';
   if(G.phase==='bot'){
     // ход бота: показываем ТВОЮ руку приглушённо — планируй следующий ход
-    el('turnhint').textContent = `${NAMES[p.id]} думает…`;
+    el('advice').innerHTML = ''; el('turnhint').textContent = `${NAMES[p.id]} думает… Ниже твоя рука.`;
     const me = G.players[0];
     const hd=el('hand'); hd.innerHTML='';
     me.hand.forEach(c=>{
-      const b=document.createElement('button'); b.className='card k-'+c.cat+' dis'; b.disabled=true;
-      b.innerHTML = `<div class="kind">${cardKindLabel(c)}</div><div class="nm">${c.n}</div><div class="det">${cardDetail(c, me)}</div>`;
-      if(c.cap) b.title = c.cap;
+      const b=document.createElement('button'); b.className='card k-'+c.cat+' dim'; b.disabled=true;
+      b.innerHTML = cardHTML(c, me, cardInfo(c, me));
       hd.appendChild(b);
     });
     el('actionbar').innerHTML='';
     renderLog(); return;
   }
-  if(G.phase==='discard'){
-    el('turnhint').textContent = G.pendingWalk ? 'Ты пошёл пешком. Сбрось 1 карту (рука держит 7).' : 'Пас. Сбрось 1 карту — и добор в начале следующего хода.';
-  } else if(G.phase==='multidiscard'){
-    el('turnhint').textContent = 'Сброс: отметь 1–7 карт и подтверди — доберёшь до 7 свежих. Стоит хода (не двигаешься).';
-  } else if(p.block){
-    el('turnhint').textContent = 'Ты под блоком — транспорт не идёт. Бреди пешком (у заставы и на море — стоишь), сними блок средством/козырём, ударь, спрячь в рукав, сбрось или пасуй.';
-  } else {
-    el('turnhint').textContent = 'Одно действие: ехать (транспорт/пешком), атаковать, лечиться, спрятать карту в рукав — или сбросить карты.';
-  }
-  // hand
+  el('advice').innerHTML = G.phase==='choose' ? `<span>💡</span><span>${adviceFor(p)}</span>` : '';
+  el('turnhint').textContent = G.phase==='discard' ? (G.pendingWalk ? 'Ты прошёл пешком. Тапни одну карту — она уйдёт в сброс.' : 'Пас. Тапни одну карту — она уйдёт в сброс.')
+    : G.phase==='multidiscard' ? 'Отметь ненужные карты (1–7) и подтверди: вместо них придут новые. Это весь твой ход.'
+    : G.sel==null ? 'Тапни карту — увидишь, что она делает. Яркие можно сыграть сейчас, тусклые — нет.' : '';
+  // рука
   const hd=el('hand'); hd.innerHTML='';
   p.hand.forEach((c,idx)=>{
+    const info = cardInfo(c, p);
     const marked = G.phase==='multidiscard' && G.discardSel && G.discardSel.has(idx);
-    const b=document.createElement('button'); b.className='card k-'+c.cat + (G.sel===idx?' sel':'') + (marked?' dmark':'') + (idx===p._freshIdx?' fresh':'');
-    b.innerHTML = `<div class="kind">${cardKindLabel(c)}</div><div class="nm">${c.n}</div><div class="det">${cardDetail(c, p)}</div>`;
-    if(c.cap) b.title = c.cap; // раёшный стих — в тултипе, правило — на карте
+    const picking = G.phase==='discard' || G.phase==='multidiscard';
+    const b=document.createElement('button');
+    b.className='card k-'+c.cat + (G.sel===idx?' sel':'') + (marked?' dmark':'') + (idx===p._freshIdx?' fresh':'') + (!picking && !info.usable ? ' dim':'');
+    b.innerHTML = cardHTML(c, p, info);
     b.onclick = ()=>{
       if(G.phase==='discard') actDiscard(c);
       else if(G.phase==='multidiscard') toggleDiscard(idx);
@@ -870,55 +1010,54 @@ function renderTurn(){
     };
     hd.appendChild(b);
   });
-  // action bar
+  // действия
   const ab=el('actionbar'); ab.innerHTML='';
-  if(G.phase==='discard'){ const d=document.createElement('span'); d.className='why'; d.style.color='var(--ink2)'; d.textContent='↑ кликни карту в руке, чтобы сбросить'; ab.appendChild(d); renderLog(); return; }
+  if(G.phase==='discard'){ renderLog(); return; }
   if(G.phase==='multidiscard'){
     const k=G.discardSel?G.discardSel.size:0;
-    addBtn(ab, `Сбросить выбранные (${k})`, 'primary', k>=1, ()=>applyMultiDiscard(), k===0?'отметь хотя бы 1 карту':'');
+    addBtn(ab, `Сбросить отмеченные (${k}) и добрать`, 'primary', k>=1, ()=>applyMultiDiscard(), k===0?'отметь хотя бы одну карту':'');
     addBtn(ab, 'Отмена', 'ghost', true, ()=>{ G.phase='choose'; G.discardSel=null; render(); }, '');
     renderLog(); return;
   }
   const s=season();
   const sel = G.sel!=null ? p.hand[G.sel] : null;
   if(sel){
+    const info = cardInfo(sel, p), si = el('selinfo');
+    si.className = 'selinfo k-'+sel.cat;
+    si.innerHTML = `<h4>${artOf(sel)} ${sel.n}</h4><div>${info.long}</div>${sel.cat==='transport'&&info.usable?`<div class="pl">Паспорт: тёмные квадратики — этапы 1–5, синие — сезоны (З·В·Л·О), где карта ходит. Рамка — где ты сейчас.</div>`:''}${sel.cap?`<div class="cap">${sel.cap}</div>`:''}`;
     if(sel.cat==='transport'){
       const m=duelLanding(sel,p.pos,s); const g=m.ok?m.landing-p.pos:eVerst(sel);
-      addBtn(ab, `Ехать «${sel.n}» +${g}${m.ok&&stormHere(p.pos,s)?' ⛈':''}`, 'primary', m.ok && !p.block, ()=>actMove(sel),
-        p.block?'ты заблокирован':(!m.ok?'транспорт не годен для этого этапа/сезона':''));
+      addBtn(ab, m.ok ? `Ехать: +${g} → ${m.landing}${stormHere(p.pos,s)?' ⛈':''}` : 'Ехать', 'primary', m.ok && !p.block, ()=>actMove(sel),
+        p.block?'ты под блоком':(!m.ok?'сейчас эта карта не едет':''));
     } else if(sel.cat==='napast'){
       const rivals = G.players.filter(o=>o.id!==p.id && !o.finished);
       const targets = rivals.filter(o=>canAttack(p,o) && napastApplicable(sel,o));
       if(targets.length){
-        targets.forEach(t2=> addBtn(ab, `Швырнуть в ${NAMES[t2.id]}`, 'primary', true, ()=>actAttack(sel, t2), ''));
+        targets.forEach(t2=> addBtn(ab, `${sel.blocks?'Остановить':'Уколоть'}: ${NAMES[t2.id]}`, 'primary', true, ()=>actAttack(sel, t2), ''));
       } else {
         const why = !rivals.length ? 'все финишировали'
-          : rivals.some(o=>canAttack(p,o)) ? (sel.blocks ? 'на досягаемых уже блок' : 'не применимо к их транспорту')
-          : 'все оторвались в другой этап';
-        addBtn(ab, 'Швырнуть', 'primary', false, null, why);
+          : rivals.some(o=>canAttack(p,o)) ? (sel.blocks ? 'соперник уже стоит под блоком' : 'к его транспорту не подходит')
+          : 'соперник на другом этапе — не достать';
+        addBtn(ab, sel.blocks?'Остановить':'Уколоть', 'primary', false, null, why);
       }
     } else if(sel.cat==='sredstvo'){
-      addBtn(ab, 'Снять свой блок', 'primary', !!p.block, ()=>actCure(sel), p.block?'':'блока нет — нечего снимать');
-    } else { // kozyr
-      if(p.block && sel.prot===p.block.id){
-        addBtn(ab, `Снять стоп козырём +${surgeLanding(p.pos, sel)-p.pos}`, 'primary', true, ()=>actCure(sel), '');
-      } else {
-        const sp=document.createElement('span'); sp.className='why'; sp.style.color='var(--ink2)';
-        sp.textContent = 'Из руки козырь не срабатывает — спрячь его в рукав (заслон), и он вскроется контрударом при первой атаке.';
-        ab.appendChild(sp);
-      }
+      addBtn(ab, 'Снять свой блок', 'primary', !!p.block, ()=>actCure(sel), p.block?'':'блока нет — снимать нечего');
+    } else if(p.block && sel.prot===p.block.id){
+      addBtn(ab, `Снять блок козырём: рывок +${surgeLanding(p.pos, sel)-p.pos}`, 'primary', true, ()=>actCure(sel), '');
     }
     // «Туз в рукаве»: спрятать можно ЛЮБУЮ выбранную карту (козырь — туз, прочее — блеф)
-    addBtn(ab, sel.cat==='kozyr' ? 'В рукав (туз)' : 'В рукав (блеф?)', 'ghost', !p.shield, ()=>actShield(sel),
-      p.shield ? 'заслон уже стоит — он одноразовый' : '');
+    addBtn(ab, sel.cat==='kozyr' ? 'Спрятать в рукав (туз)' : 'Спрятать в рукав (блеф)', sel.cat==='kozyr' && !p.shield && !(p.block && sel.prot===p.block.id) ? 'primary' : '', !p.shield, ()=>actShield(sel),
+      p.shield ? 'в рукаве уже есть карта' : '');
+    const sep=document.createElement('div'); sep.className='actsep'; ab.appendChild(sep);
   }
-  // always-available
+  // всегда доступные
   const atSea = zoneIdx(p.pos)===SEA;
   const wLand = atSea ? p.pos : walkLanding(p.pos, s);
   const canWalk = wLand > p.pos; // под блоком пеший разрешён (шлагбаум); у заставы/на море — нет
-  const walkWhy = atSea ? 'по морю пешком нельзя — нужен транспорт' : 'через заставу пешком не пройти — нужен транспорт по ту сторону';
-  addBtn(ab, `Пешком +${canWalk ? wLand-p.pos : seasonalWalk(s)}${s==='лето'?'':' (сезон)'}${p.block&&canWalk?' · под блоком':''}`, 'ghost', canWalk, ()=>actWalk(), canWalk?'':walkWhy);
-  addBtn(ab, 'Сброс карт ▾', 'ghost', true, ()=>startMultiDiscard(), '');
+  const walkWhy = atSea ? 'по морю пешком нельзя' : 'через заставу пешком нельзя';
+  const walkTo = !canWalk ? '' : ZEND.includes(wLand) ? ` → ${wLand} (ровно до границы)` : ` → ${wLand}`;
+  addBtn(ab, `🚶 Пешком +${canWalk ? wLand-p.pos : seasonalWalk(s)}${walkTo}`, 'ghost', canWalk, ()=>actWalk(), canWalk?'':walkWhy);
+  addBtn(ab, '♻ Сброс карт', 'ghost', true, ()=>startMultiDiscard(), '');
   addBtn(ab, 'Пас', 'ghost', true, ()=>actPass(), '');
   renderLog();
 }
@@ -929,51 +1068,78 @@ function addBtn(bar, label, cls, enabled, fn, why){
 }
 function renderLog(){
   const ul=el('log'); ul.innerHTML='';
-  G.log.slice(-40).forEach(l=>{ const li=document.createElement('li'); if(l.cls) li.className=l.cls; li.textContent=l.msg; ul.appendChild(li); });
+  G.log.slice(-40).forEach(l=>{ const li=document.createElement('li'); if(l.cls) li.className=l.cls; li.textContent=l.msg.replace(/^▸ /,''); ul.appendChild(li); });
 }
 
-// ─── overlays ───
+// ─── оверлеи ───
 function showPass(p){
   const ov=el('passOverlay'); ov.className='overlay show p'+p.id;
-  el('passDot').textContent=p.id+1; el('passTitle').textContent='Передай устройство '+NAMES[p.id];
-  el('passSub').textContent='Чтобы соперник не видел твою руку. Нажми, когда устройство у тебя.';
+  el('passDot').textContent=p.id+1; el('passTitle').textContent='Ход: '+NAMES[p.id];
+  el('passSub').textContent='Передай устройство. Нажми, когда оно у тебя, — соперник не должен видеть твою руку.';
 }
-el('passReady').onclick=()=>{ el('passOverlay').className='overlay'; G.phase = G.cur.block ? 'choose':'choose'; render(); };
+el('passReady').onclick=()=>{ el('passOverlay').className='overlay'; G.phase='choose'; render(); };
 function showWin(){
   const ov=el('winOverlay'); ov.className='overlay show p'+G.winner.id;
-  el('winTitle').textContent='🏁 '+NAMES[G.winner.id]+' доставил депешу!';
-  el('winSub').textContent=`Ситка взята за ${G.round} раундов. Депеша важнее гонца.`;
+  el('winTitle').textContent='🏁 '+NAMES[G.winner.id]+(G.winner.id===0&&vsBots()?' доставил':' доставил')+' депешу!';
+  el('winSub').textContent=`Ситка взята за ${G.round} ${plural(G.round,'раунд','раунда','раундов')}. Депеша важнее гонца.`;
 }
 function toast(big, small){
   const t=el('toast'); t.innerHTML = big + (small?`<small>${small}</small>`:''); t.classList.remove('show'); void t.offsetWidth; t.classList.add('show');
 }
-el('restart').onclick=()=>{ newGame(); };
 // правила: при первом визите открываются сами; «прочитано» запоминаем при закрытии
 const RULES_SEEN = 'versty-rules-seen';
 const lsGet = k => { try { return localStorage.getItem(k); } catch(e){ return null; } };
 const lsSet = (k,v) => { try { localStorage.setItem(k,v); } catch(e){} };
+const closeOn = (id, fn) => { el(id).onclick = e => { if(e.target===el(id)) fn(); }; };
 function closeRules(){ el('rulesOverlay').className='overlay'; lsSet(RULES_SEEN,'1'); }
 el('btnRules').onclick=()=>{ el('rulesOverlay').className='overlay show'; };
-el('rulesClose').onclick=closeRules;
-el('rulesOverlay').onclick=(e)=>{ if(e.target===el('rulesOverlay')) closeRules(); };
-if(!lsGet(RULES_SEEN)) el('rulesOverlay').className='overlay show';
+el('rulesClose').onclick=closeRules; closeOn('rulesOverlay', closeRules);
+const skipIntro = (() => { try { return location.hash==='#play'; } catch(e){ return false; } })();
+if(!lsGet(RULES_SEEN) && !skipIntro) el('rulesOverlay').className='overlay show';
 el('winRestart').onclick=()=>{ el('winOverlay').className='overlay'; newGame(); };
 
-// ─── панель настройки: число ботов и стиль каждого (для быстрого тестирования) ───
+// подсказки по областям экрана (кнопки «?» в заголовках панелей)
+const HINTS = {
+  season: ['Сезоны', [
+    'Сезон меняется каждые 7 раундов; следующий подсвечен в полоске.',
+    'Транспорт ездит только в свои сезоны — они отмечены на карте буквами З·В·Л·О.',
+    'Кто на смене сезона ехал на негодном для нового сезона транспорте, откатывается назад.',
+    'Зимой море закрыто: застигнутых в море отбросит к берегу, ходит только Зимний обоз. Весной и осенью корабль идёт вполсилы.' ]],
+  track: ['Путь', [
+    'Пять этапов; цифра этапа — та же, что в паспорте транспортной карты. Твой этап подсвечен.',
+    'Полосатый столб — застава. С разгона её не проехать: ход обрывается на ней, дальше — отдельным ходом.',
+    'Под путём написано, сколько осталось до границы, что сейчас ходит на твоём этапе и что ждёт за границей. Зелёная обводка — такая карта есть у тебя в руке.',
+    'Бить соперника можно, только пока вы на одном этапе. Оторвался на следующий — ушёл из-под удара.' ]],
+  hand: ['Твои карты', [
+    'Яркая карта — её можно сыграть прямо сейчас. Тусклая — пока нельзя, причина написана внизу карты.',
+    'Рамка — масть: чёрная — транспорт, красная — напасть, зелёная — средство, синяя — козырь.',
+    'Тапни карту: появится объяснение и кнопки действий. За ход — одно действие.',
+    'На транспорте крупно — сколько вёрст, зелёным — куда приедешь. Квадратики — этапы и сезоны, где карта ходит; рамкой обведено, где ты сейчас.',
+    'Жёлтая строка над картами — совет на этот ход. Следовать ему необязательно.' ]],
+};
+function showHint(k){ const h=HINTS[k]; if(!h) return; el('hintTitle').textContent=h[0]; el('hintBody').innerHTML=h[1].map(x=>`<li>${x}</li>`).join(''); el('hintOverlay').className='overlay show'; }
+const closeHint = () => { el('hintOverlay').className='overlay'; };
+el('hintClose').onclick=closeHint; closeOn('hintOverlay', closeHint);
+document.querySelectorAll('.q').forEach(b => { b.onclick = () => showHint(b.dataset.hint); });
+
+// ─── меню «Партия»: число ботов и стиль каждого ───
 const STYLE_OPTIONS = Object.entries(BOT_STYLES).map(([v,l])=>`<option value="${v}">${l}</option>`).join('');
 function renderSetup(){
   const n = Math.max(0, Math.min(3, +el('cfgBots').value || 0));
   const span = el('botStyles'); span.innerHTML='';
   for(let i=0;i<n;i++){
-    const lab=document.createElement('label'); lab.innerHTML=`бот ${i+2}:`;
+    const lab=document.createElement('label'); lab.innerHTML=`Бот ${i+2} играет как:`;
     const sel=document.createElement('select'); sel.innerHTML=STYLE_OPTIONS;
     sel.value = CFG.styles[i] || 'duelist';
     sel.onchange = ()=>{ CFG.styles[i]=sel.value; };
     lab.appendChild(sel); span.appendChild(lab);
   }
 }
+const closeMenu = () => { el('menuOverlay').className='overlay'; };
+el('btnMenu').onclick = ()=>{ el('menuOverlay').className='overlay show'; };
+el('menuClose').onclick = closeMenu; closeOn('menuOverlay', closeMenu);
 el('cfgBots').onchange = ()=>{ CFG.bots = +el('cfgBots').value || 0; renderSetup(); };
-el('newgame2').onclick = ()=>newGame();
+el('newgame2').onclick = ()=>{ closeMenu(); newGame(); };
 renderSetup();
 
 newGame();
